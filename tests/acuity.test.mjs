@@ -15,6 +15,7 @@ const fixture = {
   embedOrigin: 'https://app.acuityscheduling.com',
   appointmentTypeIds: { small: 101, medium: '102', large: 103, subscription: 104 },
 };
+const disabledConfig = { ...acuityConfig, enabled: false };
 
 for (const [plan, id] of Object.entries(fixture.appointmentTypeIds)) {
   test('maps ' + plan + ' to its own appointment type and retains scheduler parameters', () => {
@@ -40,7 +41,7 @@ test('validates the independently configured native embed URL', () => {
     assert.equal(buildSchedulerUrl('small', { ...fixture, embedUrl }, { embedded: true }), null);
   }
   assert.equal(buildSchedulerUrl('small', { ...fixture, embedOrigin: 'https://example.test' }, { embedded: true }), null);
-  assert.equal(buildSchedulerUrl('small', acuityConfig, { embedded: true }), null);
+  assert.equal(buildSchedulerUrl('small', disabledConfig, { embedded: true }), null);
 });
 
 test('verified account configuration resolves distinct public and embedded URLs', () => {
@@ -81,7 +82,7 @@ test('accepts only the configured Acuity origin and scheduler path', () => {
 });
 
 test('fails closed for disabled or incomplete config, inherited keys, duplicate and malformed IDs', () => {
-  assert.equal(buildSchedulerUrl('small', acuityConfig), null);
+  assert.equal(buildSchedulerUrl('small', disabledConfig), null);
   assert.equal(buildSchedulerUrl('small', { ...fixture, enabled: false }), null);
   assert.equal(buildSchedulerUrl('small', { ...fixture, timezone: 'UTC' }), null);
   for (const plan of ['extra', 'toString', 'constructor', '__proto__', '', null]) {
@@ -135,7 +136,7 @@ class Element extends EventTarget {
   fire(name) { this.dispatchEvent(new Event(name, { cancelable: true })); }
 }
 
-function bookingFixture(search, config = fixture, previous = {}) {
+function bookingFixture(search, config = fixture, previous = {}, narrow = false) {
   const ids = new Map();
   const get = id => {
     if (!ids.has(id)) ids.set(id, new Element());
@@ -161,6 +162,7 @@ function bookingFixture(search, config = fixture, previous = {}) {
     getElementById: get,
     querySelectorAll: selector => elements[selector],
     createElement: () => new Element(),
+    defaultView: { matchMedia: () => ({ matches: narrow }) },
   };
   initBooking(doc, search, {
     get: key => values.get(key),
@@ -257,8 +259,16 @@ test('continues to offer the direct link if the configured embed cannot be used'
   assert.match(ui.get('acuity-message').textContent, /Open Acuity/);
 });
 
+test('narrow viewports open the native scheduler without creating an iframe', () => {
+  const ui = bookingFixture('?zip=36106', fixture, {}, true);
+  ui.buttons[1].fire('click');
+  assert.equal(ui.get('acuity-frame').frame, undefined);
+  assert.equal(ui.get('acuity-link').href, buildSchedulerUrl('medium', fixture));
+  assert.match(ui.get('acuity-message').textContent, /Open Acuity/);
+});
+
 test('disabled scheduler and legacy confirmed draft cannot yield confirmation after reload', () => {
-  const ui = bookingFixture('?order=SC-FORGED&confirmed=true', acuityConfig, {
+  const ui = bookingFixture('?order=SC-FORGED&confirmed=true', disabledConfig, {
     sc_booking: { zip: '36106', plan: 'small', step: 5, name: 'Test' },
     sc_booking_confirmed: { orderId: 'SC-OLD' },
   });

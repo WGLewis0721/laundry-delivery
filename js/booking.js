@@ -3,6 +3,8 @@ import { acuityConfig } from './acuity-config.js';
 import { buildSchedulerUrl, isBookingPlan } from './acuity.js';
 import { qualifyZip, restoreBookingDraft } from './booking-draft.js';
 
+const narrowSchedulerViewport = '(max-width: 48rem)';
+
 if (globalThis.document?.body.dataset.page === 'schedule') {
   initScheduleNav();
   initBooking(document, window.location.search, store, acuityConfig);
@@ -96,7 +98,11 @@ export function initBooking(doc, search, draftStore, config) {
     draft.plan = plan;
     get('step3-title').textContent = button.closest('.plan-card').getAttribute('aria-label') + ' pickup';
     goToStep(3);
-    scheduler.show(buildSchedulerUrl(plan, config), buildSchedulerUrl(plan, config, { embedded: true }));
+    // The branded Acuity iframe clips content on narrow screens. Open the
+    // full-width native scheduler instead, before any appointment data is entered.
+    const useDirectLink = doc.defaultView?.matchMedia(narrowSchedulerViewport).matches;
+    const embedUrl = useDirectLink ? null : buildSchedulerUrl(plan, config, { embedded: true });
+    scheduler.show(buildSchedulerUrl(plan, config), embedUrl);
   }));
 
   back.addEventListener('click', () => {

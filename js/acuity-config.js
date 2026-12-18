@@ -1,7 +1,7 @@
 // Public values verified in the Soapbox Caddie Acuity console.
-// Keep production disabled until the release gates in docs/acuity.md pass.
+// Rollback: set enabled to false. See the release gates in docs/acuity.md.
 export const acuityConfig = {
-  enabled: false,
+  enabled: true,
   schedulerUrl: 'https://soapboxcaddie.as.me/',
   schedulerOrigin: 'https://soapboxcaddie.as.me',
   embedUrl: 'https://app.acuityscheduling.com/schedule.php?owner=34111632&ref=embedded_csp',

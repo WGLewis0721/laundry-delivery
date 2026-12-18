@@ -4,6 +4,7 @@ import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import { extname } from 'node:path';
 import { after, before, test } from 'node:test';
+import { acuityConfig } from '../js/acuity-config.js';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.SOAPBOX_PLAYWRIGHT_LIBRARY || 'playwright');
@@ -51,21 +52,24 @@ after(async () => {
   server?.close();
 });
 
-async function openPage(t, width, fixtureEnabled = false) {
+async function openPage(t, width, override = { ...acuityConfig, enabled: false }) {
   const context = await browser.newContext({ viewport: { width, height: 820 } });
   t.after(() => context.close());
-  if (fixtureEnabled) {
+  if (override) {
     await context.route('**/js/acuity-config.js', route => route.fulfill({
       contentType: 'text/javascript',
-      body: 'export const acuityConfig = ' + JSON.stringify(fakeSchedulerConfig),
+      body: 'export const acuityConfig = ' + JSON.stringify(override),
     }));
+  }
+  const config = override ?? acuityConfig;
+  if (config.enabled) {
     const respondWithFixture = route => route.fulfill({
       contentType: 'text/html',
       body: '<title>Scheduler fixture</title><h1>Scheduler fixture</h1><p>Appointment type ' +
         new URL(route.request().url()).searchParams.get('appointmentType') + '</p>',
     });
-    await context.route(fixtureOrigin + '/**', respondWithFixture);
-    await context.route(fakeSchedulerConfig.embedOrigin + '/schedule.php?**', respondWithFixture);
+    await context.route(config.schedulerOrigin + '/**', respondWithFixture);
+    await context.route(config.embedOrigin + '/schedule.php?**', respondWithFixture);
   }
   const page = await context.newPage();
   const errors = [];
@@ -83,7 +87,7 @@ async function openPage(t, width, fixtureEnabled = false) {
 
 for (const width of [360, 1440]) {
   test(width + 'px homepage ZIP through all four scheduler mappings and direct link', async t => {
-    const page = await openPage(t, width, true);
+    const page = await openPage(t, width, fakeSchedulerConfig);
     await page.goto(site + 'index.html');
     const form = page.locator('.js-zip-form').first();
     await form.locator('.zip-input').fill('36106');
@@ -100,8 +104,13 @@ for (const width of [360, 1440]) {
       assert.equal(await button.locator('..').getByText(price, { exact: true }).isVisible(), true);
       await button.click();
       const iframe = page.locator('iframe[title="Acuity pickup scheduler"]');
-      assert.equal(await iframe.count(), 1);
-      await iframe.contentFrame().getByText('Appointment type ' + id).waitFor();
+      if (width > 768) {
+        assert.equal(await iframe.count(), 1);
+        await iframe.contentFrame().getByText('Appointment type ' + id).waitFor();
+      } else {
+        assert.equal(await iframe.count(), 0);
+        await page.getByText('Open Acuity to view pickup times.').waitFor();
+      }
       const link = page.getByRole('link', { name: 'Open Acuity in a new tab' });
       assert.equal(await link.getAttribute('href'), fixtureOrigin + '/?appointmentType=' + id);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
@@ -141,4 +150,25 @@ test('disabled preview handles unserved ZIP and forged confirmation on project p
     await page.getByRole('heading', { name: text, exact: true }).waitFor();
     assert.equal(await page.getByText('SC-FORGED').count(), 0);
   }
+});
+
+test('release configuration hands off only its verified appointment types', async t => {
+  const page = await openPage(t, 1440, null);
+  await page.goto(site + 'schedule.html?zip=36106');
+  for (const [plan, label] of [['small', 'Small Bag'], ['medium', 'Medium Bag'], ['large', 'Large Bag']]) {
+    await page.getByRole('button', { name: 'Choose ' + label, exact: true }).click();
+    const iframe = page.locator('iframe[title="Acuity pickup scheduler"]');
+    const id = String(acuityConfig.appointmentTypeIds[plan]);
+    await iframe.contentFrame().getByText('Appointment type ' + id).waitFor();
+    const source = new URL(await iframe.getAttribute('src'));
+    const direct = new URL(await page.getByRole('link', { name: 'Open Acuity in a new tab' }).getAttribute('href'));
+    assert.equal(source.origin, acuityConfig.embedOrigin);
+    assert.equal(source.searchParams.get('ref'), 'embedded_csp');
+    assert.equal(direct.origin, acuityConfig.schedulerOrigin);
+    assert.deepEqual([...direct.searchParams], [['appointmentType', id]]);
+    await page.getByRole('button', { name: /back/i }).click();
+  }
+  await page.getByRole('button', { name: 'Choose the Subscription', exact: true }).click();
+  await page.getByText('Online scheduling is currently unavailable for this option.').waitFor();
+  assert.equal(await page.locator('iframe').count(), 0);
 });
