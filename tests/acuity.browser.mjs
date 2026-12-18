@@ -1,174 +1,176 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
-import { createServer } from 'node:http';
+import { mkdtemp, rm } from 'node:fs/promises';
 import { createRequire } from 'node:module';
-import { extname } from 'node:path';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { after, before, test } from 'node:test';
-import { acuityConfig } from '../js/acuity-config.js';
+import { createBookingServer } from '../server/http.mjs';
+import { createBookingService } from '../server/booking.mjs';
+import { createAttemptStore } from '../server/attempts.mjs';
+import { centralDate } from '../js/booking-draft.js';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.SOAPBOX_PLAYWRIGHT_LIBRARY || 'playwright');
-const projectPath = '/laundry-delivery/';
-const fixtureOrigin = 'https://fixture.as.me';
-const mediaTypes = {
-  '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css',
-  '.woff2': 'font/woff2', '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml',
-};
-const fakeSchedulerConfig = {
-  enabled: true,
-  schedulerOrigin: fixtureOrigin,
-  schedulerUrl: fixtureOrigin + '/',
-  embedUrl: 'https://app.acuityscheduling.com/schedule.php?owner=100&ref=embedded_csp',
-  embedOrigin: 'https://app.acuityscheduling.com',
-  appointmentTypeIds: { small: 10, medium: 20, large: 30, subscription: 40 },
-  timezone: 'America/Chicago',
-};
-let server, browser, site;
+const nextDay = centralDate(new Date(Date.now() + 86400000));
+const slot = nextDay + 'T14:00:00.000Z';
+const email = 'sample@example.test';
+let browser;
 
 before(async () => {
-  server = createServer(async (request, response) => {
-    const pathname = new URL(request.url, 'http://localhost').pathname;
-    const relativePath = pathname.slice(projectPath.length);
-    if (!pathname.startsWith(projectPath) || !/^(?:[\w.-]+\/)*[\w.-]+$/.test(relativePath) ||
-        relativePath.split('/').some(part => part === '..' || part === '.')) {
-      response.writeHead(404).end();
-      return;
-    }
-    try {
-      const contents = await readFile(new URL('../' + relativePath, import.meta.url));
-      response.writeHead(200, { 'Content-Type': mediaTypes[extname(relativePath)] ?? 'application/octet-stream' })
-        .end(contents);
-    } catch {
-      response.writeHead(404).end();
-    }
-  });
-  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
-  site = 'http://127.0.0.1:' + server.address().port + projectPath;
   browser = await chromium.launch({ channel: process.env.SOAPBOX_BROWSER_CHANNEL || undefined });
 });
+after(async () => browser?.close());
 
-after(async () => {
-  await browser?.close();
-  server?.close();
-});
-
-async function openPage(t, width, override = { ...acuityConfig, enabled: false }) {
-  const context = await browser.newContext({ viewport: { width, height: 820 } });
-  t.after(() => context.close());
-  if (override) {
-    await context.route('**/js/acuity-config.js', route => route.fulfill({
-      contentType: 'text/javascript',
-      body: 'export const acuityConfig = ' + JSON.stringify(override),
-    }));
-  }
-  const config = override ?? acuityConfig;
-  if (config.enabled) {
-    const respondWithFixture = route => route.fulfill({
-      contentType: 'text/html',
-      body: '<title>Scheduler fixture</title><h1>Scheduler fixture</h1><p>Appointment type ' +
-        new URL(route.request().url()).searchParams.get('appointmentType') + '</p>',
-    });
-    await context.route(config.schedulerOrigin + '/**', respondWithFixture);
-    await context.route(config.embedOrigin + '/schedule.php?**', respondWithFixture);
-  }
-  const page = await context.newPage();
-  const errors = [];
-  page.on('pageerror', error => errors.push(error.message));
-  page.on('console', message => {
-    const url = message.location().url;
-    // The repo has no favicon. Ignore only the browser's implicit root request.
-    if (message.type() === 'error' && url !== new URL('/favicon.ico', site).href) {
-      errors.push(message.text() + ' ' + url);
-    }
+async function fixture(t, { width = 1440, enabled = true, failure = false, square = false } = {}) {
+  const directory = await mkdtemp(join(tmpdir(), 'soapbox-browser-test-'));
+  const origins = [];
+  let creates = 0;
+  const payments = [];
+  const acuity = {
+    dates: async () => [{ date: nextDay }],
+    times: async () => [{ time: slot, slotsAvailable: 1 }],
+    create: async () => {
+      creates++;
+      if (failure) throw new Error('Upstream timeout');
+      return { id: 124 };
+    },
+    get: async () => ({ id: 124 }),
+    matches: () => true,
+  };
+  const dispatch = createBookingService({
+    acuity, attempts: createAttemptStore(directory),
+    checkout: enabled ? { email, plan: 'small', time: slot, certificate: 'test', publicSettings: square
+      ? { mode: 'square-sandbox', appId: 'sandbox-fixture', locationId: 'fixture-location' }
+      : { mode: 'coupon-test' } } : null,
+    square: square ? {
+      authorize: async (_key, token, cents) => { payments.push({ token, cents }); return 'fixture-id'; },
+      capture: async () => payments.push('captured'),
+      void: async () => payments.push('voided'),
+    } : null,
   });
-  t.after(() => assert.deepEqual(errors, []));
-  return page;
+  const server = createBookingServer({ dispatch, origins });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const origin = 'http://127.0.0.1:' + server.address().port;
+  origins.push(origin);
+  const site = origin + '/laundry-delivery/';
+  const context = await browser.newContext({ viewport: { width, height: 870 } });
+  t.after(async () => {
+    await context.close();
+    await new Promise(resolve => server.close(resolve));
+    await rm(directory, { recursive: true, force: true });
+  });
+  const page = await context.newPage();
+  const thrown = [];
+  page.on('pageerror', error => thrown.push(error.message));
+  t.after(() => assert.deepEqual(thrown, []));
+  return { page, site, creates: () => creates, payments };
+}
+
+async function chooseTime(page) {
+  const month = page.getByRole('textbox', { name: 'Pickup month' });
+  if (nextDay.slice(0, 7) !== centralDate().slice(0, 7)) await month.fill(nextDay.slice(0, 7));
+  const date = page.getByRole('combobox', { name: 'Pickup date' });
+  await date.selectOption(nextDay);
+  await page.getByRole('combobox', { name: 'Pickup time (Central)' }).selectOption(slot);
+}
+
+async function fillTestDetails(page) {
+  for (const [label, value] of [
+    ['First name', 'Sample'], ['Last name', 'Customer'], ['Email', email],
+    ['Phone', '334-555-0142'], ['Pickup address', 'Example Way, Montgomery, AL'],
+    ['Drop-off address', 'Example Way, Montgomery, AL 36106'], ['First bag drop-off address', 'Already have a bag'],
+  ]) await page.getByRole('textbox', { name: label, exact: true }).fill(value);
 }
 
 for (const width of [360, 1440]) {
-  test(width + 'px homepage ZIP through all four scheduler mappings and direct link', async t => {
-    const page = await openPage(t, width, fakeSchedulerConfig);
+  test(width + 'px on-site ZIP, bag, availability, intake and verified receipt', async t => {
+    const { page, site, creates } = await fixture(t, { width });
     await page.goto(site + 'index.html');
-    const form = page.locator('.js-zip-form').first();
-    await form.locator('.zip-input').fill('36106');
-    await form.getByRole('button', { name: /check/i }).click();
-    await form.getByRole('link', { name: 'Book a pickup' }).click();
-    assert.equal(new URL(page.url()).pathname, projectPath + 'schedule.html');
-    await page.getByRole('heading', { name: 'Choose your bag' }).waitFor();
-
-    for (const [name, price, id] of [
-      ['Small Bag', '$45', 10], ['Medium Bag', '$60', 20], ['Large Bag', '$80', 30],
-      ['the Subscription', '$55', 40],
-    ]) {
-      const button = page.getByRole('button', { name: 'Choose ' + name, exact: true });
-      assert.equal(await button.locator('..').getByText(price, { exact: true }).isVisible(), true);
-      await button.click();
-      const iframe = page.locator('iframe[title="Acuity pickup scheduler"]');
-      if (width > 768) {
-        assert.equal(await iframe.count(), 1);
-        await iframe.contentFrame().getByText('Appointment type ' + id).waitFor();
-      } else {
-        assert.equal(await iframe.count(), 0);
-        await page.getByText('Open Acuity to view pickup times.').waitFor();
-      }
-      const link = page.getByRole('link', { name: 'Open Acuity in a new tab' });
-      assert.equal(await link.getAttribute('href'), fixtureOrigin + '/?appointmentType=' + id);
-      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
-      if (id === 10) {
-        const popupPromise = page.waitForEvent('popup');
-        await link.click();
-        const popup = await popupPromise;
-        await popup.getByText('Appointment type ' + id).waitFor();
-        await popup.close();
-      }
-      await page.getByRole('button', { name: /back/i }).click();
-      assert.equal(await iframe.count(), 0);
-      assert.equal(await button.getAttribute('aria-pressed'), 'true');
-    }
+    const zipCheck = page.getByRole('search').first();
+    await zipCheck.getByRole('textbox', { name: 'ZIP code' }).fill('36106');
+    await zipCheck.getByRole('button', { name: 'Check ZIP' }).click();
+    await zipCheck.getByRole('link', { name: 'Book a pickup' }).click();
+    await page.getByRole('button', { name: 'Choose Small Bag' }).click();
+    await chooseTime(page);
+    await fillTestDetails(page);
+    await page.getByRole('button', { name: 'Confirm pickup' }).click();
+    const card = page.getByRole('article', { name: 'Pickup confirmed.' });
+    await card.getByText('Test appointment · $0.00 due').waitFor();
+    assert.equal(await card.getByRole('img', { name: 'Small Caddie Bag Pickup' }).count(), 1);
+    assert.equal(await page.locator('iframe').count(), 0);
+    assert.equal(await page.getByRole('link', { name: /Open Acuity/ }).count(), 0);
+    assert.equal(new URL(page.url()).pathname, '/laundry-delivery/schedule.html');
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+    assert.equal(creates(), 1);
     await page.reload();
     await page.getByRole('heading', { name: 'Choose your bag' }).waitFor();
-    assert.equal(await page.locator('iframe').count(), 0);
+    assert.equal(await card.isVisible(), false);
   });
 }
 
-test('disabled preview handles unserved ZIP and forged confirmation on project paths', async t => {
-  const page = await openPage(t, 390);
-  await page.goto(site + 'schedule.html?zip=99999&bag=small');
-  const input = page.getByRole('textbox', { name: 'ZIP code' });
-  await page.getByRole('button', { name: 'Check availability' }).click();
-  await page.getByText('We don’t serve that ZIP code yet.').waitFor();
-  await input.fill('36106');
-  await page.getByRole('button', { name: 'Check availability' }).click();
-  await page.getByRole('button', { name: 'Choose Small Bag' }).click();
+test('read-only checkout and subscription fail closed, and forged URL never shows a confirmation', async t => {
+  const { page, site, creates } = await fixture(t, { enabled: false });
+  await page.goto(site + 'schedule.html?zip=36106&confirmed=true&order=12345');
+  await page.getByRole('button', { name: 'Choose Medium Bag' }).click();
+  await chooseTime(page);
+  await page.getByText('Online checkout is not available yet.').waitFor();
+  assert.equal(await page.getByRole('textbox', { name: 'Email' }).count(), 0);
+  await page.getByRole('button', { name: /Back/ }).click();
+  await page.getByRole('button', { name: 'Choose the Subscription' }).click();
   await page.getByText('Online scheduling is currently unavailable for this option.').waitFor();
-  assert.equal(await page.locator('iframe').count(), 0);
-
-  for (const [path, text] of [
-    ['confirmation.html', 'Pickup confirmation'], ['status.html', 'Order status'],
-  ]) {
-    await page.goto(site + path + '?order=SC-FORGED&confirmed=true');
-    await page.getByRole('heading', { name: text, exact: true }).waitFor();
-    assert.equal(await page.getByText('SC-FORGED').count(), 0);
-  }
+  assert.equal(await page.getByRole('article', { name: 'Pickup confirmed.' }).count(), 0);
+  assert.equal(creates(), 0);
 });
 
-test('release configuration hands off only its verified appointment types', async t => {
-  const page = await openPage(t, 1440, null);
+test('an uncertain Acuity response can be checked after reload without a second submission', async t => {
+  const { page, site, creates } = await fixture(t, { failure: true });
   await page.goto(site + 'schedule.html?zip=36106');
-  for (const [plan, label] of [['small', 'Small Bag'], ['medium', 'Medium Bag'], ['large', 'Large Bag']]) {
-    await page.getByRole('button', { name: 'Choose ' + label, exact: true }).click();
-    const iframe = page.locator('iframe[title="Acuity pickup scheduler"]');
-    const id = String(acuityConfig.appointmentTypeIds[plan]);
-    await iframe.contentFrame().getByText('Appointment type ' + id).waitFor();
-    const source = new URL(await iframe.getAttribute('src'));
-    const direct = new URL(await page.getByRole('link', { name: 'Open Acuity in a new tab' }).getAttribute('href'));
-    assert.equal(source.origin, acuityConfig.embedOrigin);
-    assert.equal(source.searchParams.get('ref'), 'embedded_csp');
-    assert.equal(direct.origin, acuityConfig.schedulerOrigin);
-    assert.deepEqual([...direct.searchParams], [['appointmentType', id]]);
-    await page.getByRole('button', { name: /back/i }).click();
-  }
-  await page.getByRole('button', { name: 'Choose the Subscription', exact: true }).click();
-  await page.getByText('Online scheduling is currently unavailable for this option.').waitFor();
-  assert.equal(await page.locator('iframe').count(), 0);
+  await page.getByRole('button', { name: 'Choose Small Bag' }).click();
+  await chooseTime(page);
+  await fillTestDetails(page);
+  await page.getByRole('button', { name: 'Confirm pickup' }).click();
+  await page.getByRole('button', { name: 'Check booking status' }).waitFor();
+  await page.reload();
+  await page.getByRole('button', { name: 'Check booking status' }).click();
+  await page.getByText('We haven’t verified this booking. Check its status before trying again.').waitFor();
+  assert.equal(await page.getByRole('article', { name: 'Pickup confirmed.' }).count(), 0);
+  assert.equal(creates(), 1);
+});
+
+test('bridge allows only the site origin and refuses direct secret and server paths', async t => {
+  const { site } = await fixture(t);
+  const origin = new URL(site).origin;
+  const action = site + 'api/booking/dates';
+  const data = JSON.stringify({ plan: 'small', zip: '36106', month: nextDay.slice(0, 7) });
+  const denied = await fetch(action, {
+    method: 'POST', body: data, headers: { Origin: 'https://other.example', 'Content-Type': 'application/json' },
+  });
+  assert.equal(denied.status, 403);
+  assert.equal(denied.headers.has('access-control-allow-origin'), false);
+  const allowed = await fetch(action, {
+    method: 'POST', body: data, headers: { Origin: origin, 'Content-Type': 'application/json' },
+  });
+  assert.equal(allowed.status, 200);
+  assert.equal(allowed.headers.get('cache-control'), 'no-store');
+  for (const path of ['.env', 'server/acuity.mjs', 'assets/.env']) assert.equal((await fetch(site + path)).status, 404);
+});
+
+test('inline Square Sandbox tokenization stays on-site without exposing a card number', async t => {
+  const { page, site, payments } = await fixture(t, { square: true });
+  await page.route('https://sandbox.web.squarecdn.com/v1/square.js', route => route.fulfill({
+    contentType: 'text/javascript',
+    body: 'window.Square = { payments: () => ({ card: async () => ({ ' +
+      'attach: async node => { node.textContent = "Square Sandbox card fixture"; }, destroy: async () => {}, ' +
+      'tokenize: async details => { if (details.amount !== "45.00" || details.billingContact.countryCode !== "US") ' +
+      'throw new Error("Wrong tokenization details"); return { status: "OK", token: "fixture-token" }; } }) }) };',
+  }));
+  await page.goto(site + 'schedule.html?zip=36106');
+  await page.getByRole('button', { name: 'Choose Small Bag' }).click();
+  await chooseTime(page);
+  await page.getByText('Square Sandbox card fixture').waitFor();
+  await fillTestDetails(page);
+  await page.getByRole('button', { name: 'Confirm pickup' }).click();
+  await page.getByText('Square Sandbox payment verified. No real charge.').waitFor();
+  assert.deepEqual(payments, [{ token: 'fixture-token', cents: 4500 }, 'captured']);
+  assert.equal(new URL(page.url()).pathname, '/laundry-delivery/schedule.html');
 });

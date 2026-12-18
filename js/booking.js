@@ -1,13 +1,10 @@
 import store from './store.js';
-import { acuityConfig } from './acuity-config.js';
-import { buildSchedulerUrl, isBookingPlan } from './acuity.js';
-import { qualifyZip, restoreBookingDraft } from './booking-draft.js';
-
-const narrowSchedulerViewport = '(max-width: 48rem)';
+import { createOnsiteScheduler } from './onsite-scheduler.js';
+import { isBookingPlan, qualifyZip, restoreBookingDraft } from './booking-draft.js';
 
 if (globalThis.document?.body.dataset.page === 'schedule') {
   initScheduleNav();
-  initBooking(document, window.location.search, store, acuityConfig);
+  initBooking(document, window.location.search, store);
 }
 
 function initScheduleNav() {
@@ -30,7 +27,7 @@ function initScheduleNav() {
   });
 }
 
-export function initBooking(doc, search, draftStore, config) {
+export function initBooking(doc, search, draftStore, scheduler = createOnsiteScheduler(doc, draftStore)) {
   const get = id => doc.getElementById(id);
   const form = get('zip-check-form');
   const input = get('booking-zip');
@@ -41,7 +38,6 @@ export function initBooking(doc, search, draftStore, config) {
   const progress = [...doc.querySelectorAll('.progress-step')];
   const connectors = [...doc.querySelectorAll('.progress-connector')];
   const draft = restoreBookingDraft(search, draftStore.get('sc_booking'), draftStore.get('fold_booking')?.plan);
-  const scheduler = createScheduler(doc, get('acuity-frame'), get('acuity-link'), get('acuity-message'));
   let activeStep;
 
   // Remove the old browser-only confirmation, including any personal details.
@@ -96,72 +92,21 @@ export function initBooking(doc, search, draftStore, config) {
     const plan = button.dataset.plan;
     if (activeStep !== 2 || qualifyZip(draft.zip) !== 'served' || !isBookingPlan(plan)) return;
     draft.plan = plan;
-    get('step3-title').textContent = button.closest('.plan-card').getAttribute('aria-label') + ' pickup';
+    get('step3-title').textContent = plan === 'subscription' ? 'Subscription' :
+      button.closest('.plan-card').getAttribute('aria-label') + ' pickup';
     goToStep(3);
-    // The branded Acuity iframe clips content on narrow screens. Open the
-    // full-width native scheduler instead, before any appointment data is entered.
-    const useDirectLink = doc.defaultView?.matchMedia(narrowSchedulerViewport).matches;
-    const embedUrl = useDirectLink ? null : buildSchedulerUrl(plan, config, { embedded: true });
-    scheduler.show(buildSchedulerUrl(plan, config), embedUrl);
+    scheduler.open(plan, draft.zip);
   }));
 
   back.addEventListener('click', () => {
     if (activeStep > 1) goToStep(activeStep - 1);
   });
 
-  goToStep(qualifyZip(draft.zip) === 'served' ? 2 : 1, false);
-}
-
-export function createScheduler(doc, container, link, message) {
-  let frame;
-  let timer;
-
-  function clear() {
-    clearTimeout(timer);
-    frame?.remove();
-    frame = undefined;
-    link.removeAttribute('href');
-    link.parentElement.hidden = true;
-    message.textContent = '';
+  const pendingAttempt = draftStore.get('sc_pickup_attempt');
+  if (pendingAttempt) {
+    goToStep(3, false);
+    scheduler.resume(pendingAttempt);
+  } else {
+    goToStep(qualifyZip(draft.zip) === 'served' ? 2 : 1, false);
   }
-
-  function show(url, embedUrl) {
-    clear();
-
-    if (!url) {
-      message.textContent = 'Online scheduling is currently unavailable for this option.';
-      return;
-    }
-
-    link.href = url;
-    link.parentElement.hidden = false;
-    if (!embedUrl) {
-      message.textContent = 'Open Acuity to view pickup times.';
-      return;
-    }
-    message.textContent = 'Loading pickup times…';
-
-    const pending = doc.createElement('iframe');
-    pending.className = 'acuity-frame';
-    pending.title = 'Acuity pickup scheduler';
-    pending.referrerPolicy = 'no-referrer';
-    pending.allow = 'payment';
-
-    function settle(text) {
-      if (frame !== pending) return;
-      clearTimeout(timer);
-      message.textContent = text;
-    }
-
-    const fallback = 'If the scheduler doesn’t appear here, open Acuity in a new tab.';
-    // A cross-origin iframe load event does not verify that Acuity rendered.
-    pending.addEventListener('load', () => settle(''), { once: true });
-    pending.addEventListener('error', () => settle(fallback), { once: true });
-    pending.src = embedUrl;
-    frame = pending;
-    timer = setTimeout(() => settle(fallback), 12000);
-    container.append(pending);
-  }
-
-  return { clear, show };
 }

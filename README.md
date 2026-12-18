@@ -266,7 +266,7 @@ is final.
 | `about.html` | `/about` | Brand story and values |
 | `faq.html` | `/faq` | FAQ accordion + JSON-LD FAQPage |
 | `estimate.html` | `/estimate` | Photo-based laundry estimator (3KD Vision Engine) |
-| `schedule.html` | `/schedule` | ZIP and bag selection with an Acuity scheduling handoff |
+| `schedule.html` | `/schedule` | On-site pickup scheduling backed by the Acuity API |
 | `confirmation.html` | `/confirmation` | Guidance on finding the Acuity confirmation |
 | `status.html` | `/status` | Pickup appointment and laundry order status guidance |
 | `account.html` | `/account` | Member dashboard |
@@ -314,7 +314,7 @@ laundry-delivery/
 │   └── utilities.css        Helper classes
 ├── js/                      Shared modules — NOT used by index.html
 │   ├── store.js             sessionStorage wrapper (ES module)
-│   ├── booking.js           ZIP, bag and Acuity scheduling flow (ES module)
+│   ├── booking.js           ZIP, bag and on-site scheduling flow (ES module)
 │   ├── reveal.js            Scroll reveal via IntersectionObserver (IIFE)
 │   └── map.js               Lazy-init Leaflet map (IIFE)
 ├── 3KD/frontend/js/
@@ -378,7 +378,7 @@ The ZIP rules are duplicated in `index.html`, `service-area.html` and `js/bookin
 - Bag → booking: `schedule.html?bag=small|medium|large` preselects a bag after ZIP qualification.
 - Plan → booking: `schedule.html?plan=…`, or via `fold_booking.plan` set by the estimate flow.
 
-See [Acuity configuration and release checks](docs/acuity.md) for the native scheduler, tests and release gates.
+See [On-site Acuity booking](docs/acuity.md) for the Node bridge, payment controls, tests and release gates. The static site runs without a build step. On-site scheduling needs the separate server API.
 
 ### Estimate flow (`estimate.html`)
 
@@ -401,7 +401,7 @@ python3 -m http.server 8080
 npx serve .
 ```
 
-Then visit <http://localhost:8080/index.html>.
+Then visit <http://localhost:8080/index.html>. Use node server/index.mjs at http://127.0.0.1:8791/laundry-delivery/ to preview the booking API and front end together.
 
 ### Checking the homepage after a change
 

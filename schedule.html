@@ -212,13 +212,50 @@
 
       <section class="booking-step" id="step-3" aria-labelledby="step3-title">
         <h2 class="booking-step-title" id="step3-title" tabindex="-1">Schedule your pickup</h2>
-        <p id="acuity-message" class="booking-step-desc" role="status"></p>
-        <p id="acuity-fallback" class="acuity-fallback" hidden>
-          <a id="acuity-link" class="btn btn--ghost" target="_blank" rel="noopener noreferrer">
-            Open Acuity in a new tab
-          </a>
-        </p>
-        <div id="acuity-frame"></div>
+        <p id="pickup-message" class="booking-step-desc" role="status"></p>
+        <div id="pickup-availability" class="pickup-grid" hidden>
+          <label class="form-group">Month
+            <input class="form-input" id="pickup-month" type="month" aria-label="Pickup month">
+          </label>
+          <label class="form-group">Pickup date
+            <select class="form-input" id="pickup-date" disabled></select>
+          </label>
+          <label class="form-group">Pickup time (Central)
+            <select class="form-input" id="pickup-time" disabled></select>
+          </label>
+        </div>
+
+        <form id="pickup-form" hidden>
+          <div class="pickup-grid">
+            <label class="form-group">First name<input class="form-input" name="firstName" autocomplete="given-name" maxlength="80" required></label>
+            <label class="form-group">Last name<input class="form-input" name="lastName" autocomplete="family-name" maxlength="80" required></label>
+            <label class="form-group">Email<input class="form-input" name="email" autocomplete="email" type="email" maxlength="254" required></label>
+            <label class="form-group">Phone<input class="form-input" name="phone" autocomplete="tel" type="tel" maxlength="28" required></label>
+          </div>
+          <label class="form-group">Pickup address<input class="form-input" name="pickup" autocomplete="street-address" maxlength="220" required></label>
+          <label class="form-group">Drop-off address<input class="form-input" name="dropoff" maxlength="240" required></label>
+          <label class="form-group">First bag drop-off address<input class="form-input" name="firstBag" maxlength="240" placeholder="Enter ‘Already have a bag’ if applicable" required></label>
+          <label class="form-group">Caddie bag number (optional)<input class="form-input" name="bagNumber" maxlength="60"></label>
+          <label class="form-group">Pickup or laundry instructions (optional)<input class="form-input" name="instructions" maxlength="700"></label>
+          <div id="pickup-payment" hidden></div>
+          <p id="pickup-review" class="booking-notice"></p>
+          <button class="btn btn--primary" id="pickup-submit" type="submit">Confirm pickup</button>
+        </form>
+
+        <button class="btn btn--ghost" id="pickup-check-status" type="button" hidden>Check booking status</button>
+
+        <article id="pickup-confirmation" class="pickup-card" hidden aria-labelledby="pickup-confirmation-title">
+          <div class="pickup-card-art">
+            <h3 id="pickup-confirmation-title" tabindex="-1">Pickup <em>confirmed.</em></h3>
+            <img id="pickup-confirmation-image" alt="">
+          </div>
+          <div class="pickup-card-details">
+            <p id="pickup-confirmation-service"></p>
+            <p id="pickup-confirmation-time"></p>
+            <p id="pickup-confirmation-payment"></p>
+            <p>Fill your Caddie bag to the line before pickup.</p>
+          </div>
+        </article>
       </section>
 
       <noscript>Enable JavaScript to check your ZIP and schedule a pickup.</noscript>
