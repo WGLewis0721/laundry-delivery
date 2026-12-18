@@ -9,6 +9,7 @@ import { createAttemptStore } from '../server/attempts.mjs';
 import { createBookingService } from '../server/booking.mjs';
 import { createSquareSandbox } from '../server/square-sandbox.mjs';
 import { centralDate, pickupPlans, qualifyZip, restoreBookingDraft } from '../js/booking-draft.js';
+import { activateBookingPreview, previewOrigin, previewPath, previewPort } from '../js/booking-preview.js';
 
 const slot = '2026-12-19T14:00:00.000Z';
 const nativeTime = '2026-12-19T08:00:00-0600';
@@ -53,6 +54,29 @@ test('qualifies ZIPs, strips private draft data, and supports pricing links', ()
   assert.deepEqual(Object.values(pickupPlans).map(service => service.cents), [4500, 6000, 8000]);
   assert.equal(centralDate(new Date('2026-12-19T05:59:00Z')), '2026-12-18');
   assert.equal(centralDate(new Date('2026-07-01T05:05:00Z')), '2026-07-01');
+});
+
+test('only an explicit fragment on the live schedule enables loopback for that tab', () => {
+  const values = new Map();
+  const store = { get: k => values.get(k), set: (k, v) => values.set(k, v), remove: k => values.delete(k) };
+  const location = { origin: previewOrigin, pathname: previewPath, search: '?zip=36106', hash: '' };
+  const history = [];
+  const browser = { location, history: { replaceState: (_, __, value) => history.push(value) } };
+  assert.equal(activateBookingPreview(browser, store), null);
+  const key = 'ab'.repeat(24);
+  location.hash = '#local-booking=' + key;
+  assert.deepEqual(activateBookingPreview(browser, store), {
+    key, base: 'http://127.0.0.1:' + previewPort + '/laundry-delivery/api/booking/',
+  });
+  assert.deepEqual(history, [previewPath + '?zip=36106']);
+  location.hash = '';
+  assert.equal(activateBookingPreview(browser, store).key, key);
+  location.origin = 'https://elsewhere.example';
+  assert.equal(activateBookingPreview(browser, store), null);
+  location.origin = previewOrigin;
+  location.hash = '#stop-local-booking';
+  assert.equal(activateBookingPreview(browser, store), null);
+  assert.equal(values.size, 0);
 });
 
 test('uses official Acuity endpoints, server auth, known IDs and intake fields', async () => {
@@ -137,6 +161,29 @@ test('a fixed test slot cannot be submitted twice, even with concurrent new IDs'
   ]);
   assert.ok(results.some(r => r.body.status === 'confirmed'));
   assert.equal(events.length, 1);
+});
+
+test('a live-site preview checks the coupon and allows at most one choice of slot', async t => {
+  const anotherTime = '2026-12-19T14:30:00.000Z';
+  const checks = [];
+  const { dispatch, events } = await setup(t, {
+    checkout: { ...testCheckout, time: null, couponGuard: 'coupon-fixture' },
+    overrides: {
+      times: async () => [{ time: nativeTime }, { time: anotherTime }],
+      checkCertificate: async (plan, code, to) => checks.push({ plan, code, to }),
+    },
+  });
+  assert.equal((await dispatch('book', { ...raw, key: randomUUID(), time: anotherTime })).body.status, 'confirmed');
+  assert.equal((await dispatch('book', { ...raw, key: randomUUID() })).body.status, 'rejected');
+  assert.equal(events.length, 1);
+  assert.strictEqual(checks[0].code, testCheckout.certificate);
+
+  const invalid = await setup(t, {
+    checkout: { ...testCheckout, couponGuard: 'coupon-fixture' },
+    overrides: { checkCertificate: async () => { throw new AcuityError(400); } },
+  });
+  assert.equal((await invalid.dispatch('book', { ...raw, key: randomUUID() })).body.error, 'coupon_unavailable');
+  assert.equal(invalid.events.length, 0);
 });
 
 test('definite Acuity rejection and uncertain responses never confirm or retry automatically', async t => {

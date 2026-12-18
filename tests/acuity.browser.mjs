@@ -8,6 +8,7 @@ import { createBookingServer } from '../server/http.mjs';
 import { createBookingService } from '../server/booking.mjs';
 import { createAttemptStore } from '../server/attempts.mjs';
 import { centralDate } from '../js/booking-draft.js';
+import { previewHeader, previewOrigin } from '../js/booking-preview.js';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.SOAPBOX_PLAYWRIGHT_LIBRARY || 'playwright');
@@ -173,4 +174,30 @@ test('inline Square Sandbox tokenization stays on-site without exposing a card n
   await page.getByText('Square Sandbox payment verified. No real charge.').waitFor();
   assert.deepEqual(payments, [{ token: 'fixture-token', cents: 4500 }, 'captured']);
   assert.equal(new URL(page.url()).pathname, '/laundry-delivery/schedule.html');
+});
+
+test('live-site loopback CORS allows only the configured origin and requires the per-run key', async t => {
+  const key = '12'.repeat(24);
+  const server = createBookingServer({ previewKey: key, origins: [previewOrigin], dispatch: async () => ({ status: 200, body: { ready: true } }) });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const url = 'http://127.0.0.1:' + server.address().port + '/laundry-delivery/api/booking/status';
+  const preflight = await fetch(url, { method: 'OPTIONS', headers: {
+    Origin: previewOrigin, 'Access-Control-Request-Method': 'POST',
+    'Access-Control-Request-Headers': 'content-type, ' + previewHeader.toLowerCase(),
+  } });
+  assert.equal(preflight.status, 204);
+  assert.equal(preflight.headers.get('access-control-allow-origin'), previewOrigin);
+  assert.equal(preflight.headers.get('access-control-allow-headers'), 'Content-Type, ' + previewHeader);
+
+  for (const [origin, provided, status] of [
+    ['https://elsewhere.example', key, 403], [previewOrigin, '', 403],
+    [previewOrigin, 'ab'.repeat(24), 403], [previewOrigin, key, 200],
+  ]) {
+    const result = await fetch(url, { method: 'POST', body: '{}', headers: {
+      Origin: origin, 'Content-Type': 'application/json', [previewHeader]: provided,
+    } });
+    assert.equal(result.status, status);
+    assert.doesNotMatch(await result.text(), new RegExp(key));
+  }
 });

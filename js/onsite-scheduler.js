@@ -1,4 +1,4 @@
-import { BookingError, callBookingApi } from './booking-api.js';
+import { BookingError, callBookingApi, localPreviewActive } from './booking-api.js';
 import { bookingTimeZone, centralDate, pickupPlans } from './booking-draft.js';
 
 const attemptKey = 'sc_pickup_attempt';
@@ -11,6 +11,9 @@ const errors = {
   zip_unavailable: 'The pickup address must match the served ZIP code you selected.',
   booking_disabled: 'Online checkout is not available for this appointment.',
   rate_limited: 'You’ve made several requests. Please wait a minute and try again.',
+  preview_unreachable: 'The local preview could not connect. Check that the Node server is running and allow loopback access in Chrome.',
+  preview_unauthorized: 'Open a fresh preview link from the local setup window.',
+  coupon_unavailable: 'Acuity did not accept this test coupon. Check that it is active for this pickup service and test inbox.',
 };
 
 let squareScript;
@@ -34,6 +37,7 @@ async function buildSandboxCard(settings, container) {
 
 export function createOnsiteScheduler(doc, store, api = callBookingApi) {
   const get = id => doc.getElementById(id);
+  get('pickup-local-preview').hidden = !localPreviewActive;
   const message = get('pickup-message');
   const availability = get('pickup-availability');
   const month = get('pickup-month');

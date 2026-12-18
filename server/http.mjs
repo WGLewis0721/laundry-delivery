@@ -1,7 +1,9 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
+import { timingSafeEqual } from 'node:crypto';
 import { dirname, extname, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { previewHeader, previewKeyPattern } from '../js/booking-preview.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const media = new Map(Object.entries({
@@ -23,7 +25,9 @@ async function parseBody(request) {
   return JSON.parse(Buffer.concat(chunks).toString('utf8'));
 }
 
-export function createBookingServer({ dispatch, origins, projectPath = '/laundry-delivery/' }) {
+export function createBookingServer({ dispatch, origins, previewKey, projectPath = '/laundry-delivery/' }) {
+  if (previewKey && !previewKeyPattern.test(previewKey)) throw new Error('Invalid local preview key');
+  const expectedKey = previewKey ? Buffer.from(previewKey, 'hex') : null;
   const perClient = new Map();
   const server = createServer(async (request, response) => {
     response.setHeader('X-Content-Type-Options', 'nosniff');
@@ -43,10 +47,17 @@ export function createBookingServer({ dispatch, origins, projectPath = '/laundry
       response.setHeader('Access-Control-Allow-Origin', origin);
       if (request.method === 'OPTIONS') {
         response.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-        response.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+        response.setHeader('Access-Control-Allow-Headers', expectedKey ? 'Content-Type, ' + previewHeader : 'Content-Type');
         return send(204);
       }
       if (request.method !== 'POST') return send(405, { error: 'method_not_allowed' });
+      if (expectedKey) {
+        const supplied = request.headers[previewHeader.toLowerCase()];
+        if (typeof supplied !== 'string' || !previewKeyPattern.test(supplied) ||
+            !timingSafeEqual(expectedKey, Buffer.from(supplied, 'hex'))) {
+          return send(403, { error: 'preview_unauthorized' });
+        }
+      }
       if (!/^application\/json(?:;|$)/i.test(request.headers['content-type'] ?? '')) {
         return send(415, { error: 'invalid_request' });
       }

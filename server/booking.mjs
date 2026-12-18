@@ -103,15 +103,22 @@ export function createBookingService({ acuity, attempts, checkout, square, now =
     availabilityQuery(data);
     const booking = bookingDetails(data);
     requireValue(booking.time > now().toISOString(), 'slot_changed', 409);
-    requireValue(checkout.plan === booking.plan && checkout.time === booking.time && checkout.email === booking.email,
+    requireValue(checkout.plan === booking.plan && (!checkout.time || checkout.time === booking.time) && checkout.email === booking.email,
       'booking_disabled', 503);
 
     const token = square ? text(data.paymentToken, 2048) : undefined;
     const date = centralDate(new Date(booking.time));
     const available = formatTimes(await acuity.times(booking.plan, date), date);
     requireValue(available.has(booking.time), 'slot_changed', 409);
+    if (checkout.couponGuard) {
+      try { await acuity.checkCertificate(booking.plan, checkout.certificate, booking.email); }
+      catch (error) {
+        if (error instanceof AcuityError && error.status === 400) throw new BookingProblem('coupon_unavailable', 409);
+        throw error;
+      }
+    }
     if (!await attempts.begin(data.key)) return publicAttempt(await attempts.read(data.key));
-    const testKey = 'test-' + booking.plan + '-' + booking.time.replace(/\D/g, '');
+    const testKey = checkout.couponGuard ?? 'test-' + booking.plan + '-' + booking.time.replace(/\D/g, '');
     if (!await attempts.begin(testKey)) {
       const record = { status: 'rejected', reason: 'already_attempted' };
       await attempts.save(data.key, record);
