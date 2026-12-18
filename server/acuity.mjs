@@ -41,6 +41,9 @@ export function createAcuityClient({ userId, apiKey, fetcher = fetch }) {
   return {
     dates: (plan, month) => availability(plan, 'month', month),
     times: (plan, date) => availability(plan, 'date', date),
+    checkCertificate: (plan, certificate, email) => request('certificates/check', {
+      appointmentTypeID: appointmentTypes[plan], certificate, email,
+    }),
     create(booking, datetime, { certificate, notify }) {
       const fields = Object.entries(fieldIds)
         .filter(([name]) => booking[name])
