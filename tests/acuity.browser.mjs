@@ -17,6 +17,8 @@ const fakeSchedulerConfig = {
   enabled: true,
   schedulerOrigin: fixtureOrigin,
   schedulerUrl: fixtureOrigin + '/',
+  embedUrl: 'https://app.acuityscheduling.com/schedule.php?owner=100&ref=embedded_csp',
+  embedOrigin: 'https://app.acuityscheduling.com',
   appointmentTypeIds: { small: 10, medium: 20, large: 30, subscription: 40 },
   timezone: 'America/Chicago',
 };
@@ -57,11 +59,13 @@ async function openPage(t, width, fixtureEnabled = false) {
       contentType: 'text/javascript',
       body: 'export const acuityConfig = ' + JSON.stringify(fakeSchedulerConfig),
     }));
-    await context.route(fixtureOrigin + '/**', route => route.fulfill({
+    const respondWithFixture = route => route.fulfill({
       contentType: 'text/html',
       body: '<title>Scheduler fixture</title><h1>Scheduler fixture</h1><p>Appointment type ' +
         new URL(route.request().url()).searchParams.get('appointmentType') + '</p>',
-    }));
+    });
+    await context.route(fixtureOrigin + '/**', respondWithFixture);
+    await context.route(fakeSchedulerConfig.embedOrigin + '/schedule.php?**', respondWithFixture);
   }
   const page = await context.newPage();
   const errors = [];

@@ -96,7 +96,7 @@ export function initBooking(doc, search, draftStore, config) {
     draft.plan = plan;
     get('step3-title').textContent = button.closest('.plan-card').getAttribute('aria-label') + ' pickup';
     goToStep(3);
-    scheduler.show(buildSchedulerUrl(plan, config));
+    scheduler.show(buildSchedulerUrl(plan, config), buildSchedulerUrl(plan, config, { embedded: true }));
   }));
 
   back.addEventListener('click', () => {
@@ -119,7 +119,7 @@ export function createScheduler(doc, container, link, message) {
     message.textContent = '';
   }
 
-  function show(url) {
+  function show(url, embedUrl) {
     clear();
 
     if (!url) {
@@ -129,12 +129,17 @@ export function createScheduler(doc, container, link, message) {
 
     link.href = url;
     link.parentElement.hidden = false;
+    if (!embedUrl) {
+      message.textContent = 'Open Acuity to view pickup times.';
+      return;
+    }
     message.textContent = 'Loading pickup times…';
 
     const pending = doc.createElement('iframe');
     pending.className = 'acuity-frame';
     pending.title = 'Acuity pickup scheduler';
     pending.referrerPolicy = 'no-referrer';
+    pending.allow = 'payment';
 
     function settle(text) {
       if (frame !== pending) return;
@@ -146,7 +151,7 @@ export function createScheduler(doc, container, link, message) {
     // A cross-origin iframe load event does not verify that Acuity rendered.
     pending.addEventListener('load', () => settle(''), { once: true });
     pending.addEventListener('error', () => settle(fallback), { once: true });
-    pending.src = url;
+    pending.src = embedUrl;
     frame = pending;
     timer = setTimeout(() => settle(fallback), 12000);
     container.append(pending);

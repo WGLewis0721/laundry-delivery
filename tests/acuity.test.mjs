@@ -11,6 +11,8 @@ const fixture = {
   enabled: true,
   schedulerUrl: 'https://acuityscheduling.com/schedule.php?owner=100&calendarID=%32%30',
   schedulerOrigin: 'https://acuityscheduling.com',
+  embedUrl: 'https://app.acuityscheduling.com/schedule.php?owner=100&ref=embedded_csp',
+  embedOrigin: 'https://app.acuityscheduling.com',
   appointmentTypeIds: { small: 101, medium: '102', large: 103, subscription: 104 },
 };
 
@@ -22,8 +24,40 @@ for (const [plan, id] of Object.entries(fixture.appointmentTypeIds)) {
     assert.deepEqual([...url.searchParams], [
       ['owner', '100'], ['calendarID', '20'], ['appointmentType', String(id)],
     ]);
+    const embed = new URL(buildSchedulerUrl(plan, fixture, { embedded: true }));
+    assert.deepEqual([...embed.searchParams], [
+      ['owner', '100'], ['ref', 'embedded_csp'], ['appointmentType', String(id)],
+    ]);
   });
 }
+
+test('validates the independently configured native embed URL', () => {
+  for (const embedUrl of [null, 'http://app.acuityscheduling.com/schedule.php?owner=100&ref=embedded_csp',
+    'https://app.acuityscheduling.com/schedule.php?owner=100&ref=bad',
+    'https://app.acuityscheduling.com/schedule.php?owner=100&ref=embedded_csp&ref=embedded_csp',
+    'https://app.acuityscheduling.com/schedule.php?owner=100&ref=embedded_csp&field%3A20=test',
+    'https://app.acuityscheduling.com/login.php?owner=100&ref=embedded_csp']) {
+    assert.equal(buildSchedulerUrl('small', { ...fixture, embedUrl }, { embedded: true }), null);
+  }
+  assert.equal(buildSchedulerUrl('small', { ...fixture, embedOrigin: 'https://example.test' }, { embedded: true }), null);
+  assert.equal(buildSchedulerUrl('small', acuityConfig, { embedded: true }), null);
+});
+
+test('verified account configuration resolves distinct public and embedded URLs', () => {
+  const preview = { ...acuityConfig, enabled: true };
+  for (const [plan, id] of Object.entries(preview.appointmentTypeIds)) {
+    const direct = buildSchedulerUrl(plan, preview);
+    const embed = buildSchedulerUrl(plan, preview, { embedded: true });
+    if (id === null) {
+      assert.equal(direct, null);
+      assert.equal(embed, null);
+    } else {
+      assert.equal(new URL(direct).searchParams.get('appointmentType'), String(id));
+      assert.equal(new URL(embed).searchParams.get('appointmentType'), String(id));
+      assert.notEqual(new URL(direct).origin, new URL(embed).origin);
+    }
+  }
+});
 
 test('accepts only the configured Acuity origin and scheduler path', () => {
   const branded = {
@@ -171,9 +205,11 @@ test('opens one native iframe and fallback, clears them on back, then changes pl
   ui.buttons[0].fire('click');
   assert.equal(ui.step(), 3);
   assert.equal(frame.frame, first);
-  assert.equal(link.href, first.src);
+  assert.equal(link.href, buildSchedulerUrl('small', fixture));
+  assert.equal(first.src, buildSchedulerUrl('small', fixture, { embedded: true }));
   assert.equal(link.parentElement.hidden, false);
   assert.equal(first.referrerPolicy, 'no-referrer');
+  assert.equal(first.allow, 'payment');
   assert.match(message.textContent, /Loading/);
   first.fire('load');
   assert.equal(message.textContent, '');
@@ -201,16 +237,24 @@ test('slow embed leaves the fallback reachable and ignores stale events', t => {
   link.parentElement = new Element();
   const message = new Element();
   const scheduler = createScheduler({ createElement: () => new Element() }, container, link, message);
-  scheduler.show(buildSchedulerUrl('medium', fixture));
+  scheduler.show(buildSchedulerUrl('medium', fixture), buildSchedulerUrl('medium', fixture, { embedded: true }));
   const first = container.frame;
   t.mock.timers.tick(12000);
   assert.match(message.textContent, /open Acuity/);
   assert.equal(link.parentElement.hidden, false);
-  scheduler.show(buildSchedulerUrl('large', fixture));
+  scheduler.show(buildSchedulerUrl('large', fixture), buildSchedulerUrl('large', fixture, { embedded: true }));
   first.fire('load');
   assert.match(message.textContent, /Loading/);
   scheduler.clear();
   assert.equal(message.textContent, '');
+});
+
+test('continues to offer the direct link if the configured embed cannot be used', () => {
+  const ui = bookingFixture('?zip=36106', { ...fixture, embedUrl: null });
+  ui.buttons[0].fire('click');
+  assert.equal(ui.get('acuity-frame').frame, undefined);
+  assert.equal(ui.get('acuity-link').href, buildSchedulerUrl('small', fixture));
+  assert.match(ui.get('acuity-message').textContent, /Open Acuity/);
 });
 
 test('disabled scheduler and legacy confirmed draft cannot yield confirmation after reload', () => {
