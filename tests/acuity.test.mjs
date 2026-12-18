@@ -10,6 +10,16 @@ import { createBookingService } from '../server/booking.mjs';
 import { createSquareSandbox } from '../server/square-sandbox.mjs';
 import { centralDate, pickupPlans, qualifyZip, restoreBookingDraft } from '../js/booking-draft.js';
 import { activateBookingPreview, previewOrigin, previewPath, previewPort } from '../js/booking-preview.js';
+import { pickupEmbedUrl } from '../js/embedded-scheduler.js';
+
+test('native embed uses verified checkout URLs for exactly the three bag sizes', () => {
+  for (const [plan, id] of Object.entries({ small: 71507331, medium: 71534170, large: 71534185 })) {
+    const url = new URL(pickupEmbedUrl(plan));
+    assert.equal(url.origin, 'https://app.acuityscheduling.com');
+    assert.deepEqual([...url.searchParams], [['owner', '34111632'], ['ref', 'embedded_csp'], ['appointmentType', String(id)]]);
+  }
+  for (const plan of ['subscription', 'constructor', 'small&email=x', null]) assert.equal(pickupEmbedUrl(plan), null);
+});
 
 const slot = '2026-12-19T14:00:00.000Z';
 const nativeTime = '2026-12-19T08:00:00-0600';

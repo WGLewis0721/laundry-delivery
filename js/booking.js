@@ -1,10 +1,14 @@
 import store from './store.js';
 import { createOnsiteScheduler } from './onsite-scheduler.js';
+import { localPreviewActive } from './booking-api.js';
+import { createEmbeddedScheduler } from './embedded-scheduler.js';
 import { isBookingPlan, qualifyZip, restoreBookingDraft } from './booking-draft.js';
 
 if (globalThis.document?.body.dataset.page === 'schedule') {
   initScheduleNav();
-  initBooking(document, window.location.search, store);
+  const apiPreview = localPreviewActive || ['127.0.0.1', 'localhost'].includes(window.location.hostname);
+  const scheduler = apiPreview ? createOnsiteScheduler(document, store) : createEmbeddedScheduler(document);
+  initBooking(document, window.location.search, store, scheduler, apiPreview);
 }
 
 function initScheduleNav() {
@@ -27,7 +31,7 @@ function initScheduleNav() {
   });
 }
 
-export function initBooking(doc, search, draftStore, scheduler = createOnsiteScheduler(doc, draftStore)) {
+export function initBooking(doc, search, draftStore, scheduler = createOnsiteScheduler(doc, draftStore), resumeAttempt = true) {
   const get = id => doc.getElementById(id);
   const form = get('zip-check-form');
   const input = get('booking-zip');
@@ -102,7 +106,7 @@ export function initBooking(doc, search, draftStore, scheduler = createOnsiteSch
     if (activeStep > 1) goToStep(activeStep - 1);
   });
 
-  const pendingAttempt = draftStore.get('sc_pickup_attempt');
+  const pendingAttempt = resumeAttempt && draftStore.get('sc_pickup_attempt');
   if (pendingAttempt) {
     goToStep(3, false);
     scheduler.resume(pendingAttempt);

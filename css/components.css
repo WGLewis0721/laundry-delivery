@@ -1253,6 +1253,16 @@
 
 #pickup-review { margin-block: var(--space-5); }
 
+#pickup-embed iframe {
+  display: block;
+  width: 100%;
+  min-height: 800px;
+  height: 85vh;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--brand-ivory);
+}
+
 .pickup-card {
   overflow: hidden;
   border: 1px solid var(--border);
