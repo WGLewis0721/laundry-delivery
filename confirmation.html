@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Request Received — Soapbox Caddie</title>
+  <title>Pickup Confirmation — Soapbox Caddie</title>
   <meta name="robots" content="noindex">
 
   <!-- Self-hosted variable fonts - no CDN, no runtime third-party requests. -->
@@ -56,87 +56,13 @@
     <img src="assets/img/decor-teddy-basket.webp" alt="Teddy bear resting on fresh cream linens in a light wicker laundry basket." loading="lazy" decoding="async">
   </figure>
 
-  <div class="wrap">
-
-    <!-- Confirmation hero -->
+  <div class="wrap wrap--narrow">
     <div class="confirm-hero">
-      <div class="confirm-check" role="img" aria-label="Request received">✓</div>
-      <h1 style="font-size: clamp(var(--text-3xl), 5vw, var(--text-5xl)); margin-bottom: var(--space-3);">
-        Request received.
-      </h1>
-      <p style="font-size: var(--text-lg); color: var(--ink-light); max-width: 500px; margin-inline: auto;">
-        Nothing has been charged. We'll text you to confirm your pickup window. Once confirmed, leave your bag by the door.
-      </p>
-      <div class="order-id-badge" id="order-id-display" aria-label="Order ID">
-        Loading…
-      </div>
+      <h1>Pickup confirmation</h1>
+      <p>Check your Acuity confirmation email for your appointment details and the link to manage your pickup.</p>
+      <p>A pickup confirmation covers your appointment. Use any separate payment receipt to verify payment.</p>
+      <a href="schedule.html" class="btn btn--primary">Schedule a pickup</a>
     </div>
-
-    <!-- What happens next -->
-    <section class="next-steps" aria-labelledby="next-heading">
-      <h2 id="next-heading" style="font-size: var(--text-2xl); margin-bottom: var(--space-6); text-align: center;">
-        What happens next
-      </h2>
-
-      <ol aria-label="Next steps">
-        <li class="next-step-item">
-          <span class="next-step-num" aria-hidden="true">1</span>
-          <div class="next-step-content">
-            <h4>Evening before pickup</h4>
-            <p>We text you a reminder with the exact pickup window. Leave your Soapbox Caddie bag by the door — no need to be home.</p>
-          </div>
-        </li>
-        <li class="next-step-item">
-          <span class="next-step-num" aria-hidden="true">2</span>
-          <div class="next-step-content">
-            <h4>Pickup</h4>
-            <p>We collect your bag from your door during your pickup window and text you as soon as it is on its way.</p>
-          </div>
-        </li>
-        <li class="next-step-item">
-          <span class="next-step-num" aria-hidden="true">3</span>
-          <div class="next-step-content">
-            <h4>Delivery date confirmed by text</h4>
-            <p>Once we know this week's capacity, we set your delivery date and text it to you. Typically within 1 business day of pickup.</p>
-          </div>
-        </li>
-        <li class="next-step-item">
-          <span class="next-step-num" aria-hidden="true">4</span>
-          <div class="next-step-content">
-            <h4>Fresh &amp; folded at your door</h4>
-            <p>We text you when we're on the way, and again when it's delivered. Your Soapbox Caddie bags come back ready to fill again.</p>
-          </div>
-        </li>
-      </ol>
-    </section>
-
-    <!-- Order summary recap -->
-    <div class="booking-summary" id="confirm-summary" style="max-width: 600px; margin: var(--space-10) auto 0;" aria-labelledby="confirm-summary-heading">
-      <h3 id="confirm-summary-heading">Your booking</h3>
-      <div class="summary-row">
-        <span class="summary-label">Order ID</span>
-        <span class="summary-value" id="cs-order-id">—</span>
-      </div>
-      <div class="summary-row">
-        <span class="summary-label">Plan</span>
-        <span class="summary-value" id="cs-plan">—</span>
-      </div>
-      <div class="summary-row">
-        <span class="summary-label">First pickup window</span>
-        <span class="summary-value" id="cs-window">—</span>
-      </div>
-      <div class="summary-row">
-        <span class="summary-label">Address</span>
-        <span class="summary-value" id="cs-address">—</span>
-      </div>
-    </div>
-
-    <!-- CTA row -->
-    <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-4); margin-top: var(--space-10);">
-      <a href="status.html" class="btn btn--primary btn--lg">Track your order</a>
-      <a href="account.html" class="btn btn--ghost btn--lg">Go to your account</a>
-    </div>
-
   </div>
 </main>
 
@@ -156,44 +82,5 @@
   </div>
 </footer>
 
-<script>
-  // Populate confirmation from sessionStorage
-  (() => {
-    let booking = null;
-
-    // Try sessionStorage
-    try {
-      const raw = sessionStorage.getItem('sc_booking_confirmed');
-      if (raw) booking = JSON.parse(raw);
-    } catch (_) {}
-
-    // Also try URL param as fallback
-    if (!booking) {
-      const params = new URLSearchParams(window.location.search);
-      const orderId = params.get('order');
-      if (orderId) {
-        booking = { orderId };
-      }
-    }
-
-    if (!booking) {
-      document.getElementById('order-id-display').textContent = 'SC-DEMO0000';
-      return;
-    }
-
-    const planNames = { small: 'Small Bag ($45)', medium: 'Medium Bag ($60)', large: 'Large Bag ($80)', subscription: 'Subscription ($55/week)' };
-
-    setText('order-id-display', 'Order ID: ' + (booking.orderId || '—'));
-    setText('cs-order-id',      booking.orderId || '—');
-    setText('cs-plan',          planNames[booking.plan] || booking.plan || '—');
-    setText('cs-window',        booking.window || '—');
-    setText('cs-address',       booking.address || '—');
-
-    function setText(id, val) {
-      const el = document.getElementById(id);
-      if (el) el.textContent = val;
-    }
-  })();
-</script>
 </body>
 </html>

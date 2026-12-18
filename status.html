@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Track Your Order — Soapbox Caddie</title>
+  <title>Order Status — Soapbox Caddie</title>
   <meta name="robots" content="noindex">
 
   <!-- Self-hosted variable fonts - no CDN, no runtime third-party requests. -->
@@ -57,149 +57,12 @@
   </figure>
 
   <div class="wrap wrap--narrow">
-
-    <div style="margin-bottom: var(--space-8);">
-      <span class="section-label">Live tracking</span>
-      <h1 style="font-size: clamp(var(--text-3xl), 5vw, var(--text-4xl)); margin-bottom: var(--space-2);">
-        Order status
-      </h1>
-      <p style="color: var(--ink-lighter); font-size: var(--text-sm);">
-        Order ID: <strong id="status-order-id" style="font-family: 'Courier New', monospace; color: var(--ink);">SC-DEMO0001</strong>
-      </p>
+    <div class="confirm-hero">
+      <h1>Order status</h1>
+      <p>Online tracking for laundry orders is currently unavailable.</p>
+      <p>To view or manage a pickup appointment, use the link in your Acuity confirmation email.</p>
+      <a href="schedule.html" class="btn btn--primary">Schedule a pickup</a>
     </div>
-
-    <!-- ── Status tracker ─────────────────────────────── -->
-    <section aria-labelledby="tracker-heading" style="margin-bottom: var(--space-10);">
-      <h2 id="tracker-heading" class="sr-only">Order progress</h2>
-
-      <ol class="status-tracker" aria-label="Order progress steps">
-        <li class="tracker-step tracker-step--done" aria-label="Scheduled — completed">
-          <span class="tracker-pip" aria-hidden="true">✓</span>
-          <span class="tracker-label">Scheduled</span>
-        </li>
-        <li class="tracker-step tracker-step--done" aria-label="Picked up — completed">
-          <span class="tracker-pip" aria-hidden="true">✓</span>
-          <span class="tracker-label">Picked up</span>
-        </li>
-        <li class="tracker-step tracker-step--current" aria-current="step"
-            aria-label="Washing — current step">
-          <span class="tracker-pip" aria-hidden="true"></span>
-          <span class="tracker-label">Washing</span>
-        </li>
-        <li class="tracker-step" aria-label="Ready to deliver — pending">
-          <span class="tracker-pip" aria-hidden="true"></span>
-          <span class="tracker-label">Ready</span>
-        </li>
-        <li class="tracker-step" aria-label="Out for delivery — pending">
-          <span class="tracker-pip" aria-hidden="true"></span>
-          <span class="tracker-label">Out for delivery</span>
-        </li>
-        <li class="tracker-step" aria-label="Delivered — pending">
-          <span class="tracker-pip" aria-hidden="true"></span>
-          <span class="tracker-label">Delivered</span>
-        </li>
-      </ol>
-    </section>
-
-    <!-- ── Delivery date notice ───────────────────────── -->
-    <div class="booking-notice" role="status" aria-live="polite" style="margin-bottom: var(--space-8);">
-      <strong>Estimated delivery:</strong>
-      Thursday, June 5 &mdash; confirmed by text after pickup.
-      You'll receive an SMS when your order is out for delivery.
-    </div>
-
-    <!-- ── Order summary ──────────────────────────────── -->
-    <section aria-labelledby="order-summary-heading" style="margin-bottom: var(--space-10);">
-      <h2 id="order-summary-heading" style="font-size: var(--text-xl); margin-bottom: var(--space-4);">
-        Order summary
-      </h2>
-      <p style="font-size: var(--text-sm); color: var(--ink-lighter); margin-bottom: var(--space-4);">
-        Collected June 3, 9:14 am &middot; charged by the bag
-      </p>
-
-      <div style="overflow-x: auto;">
-        <table class="weighin-table" aria-label="Bags in this order">
-          <thead>
-            <tr>
-              <th scope="col">Bag</th>
-              <th scope="col">Size</th>
-              <th scope="col" style="text-align: right;">Price</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr><td>Bag 1</td><td>Medium</td><td style="text-align: right;">$60.00</td></tr>
-            <tr><td>Bag 2</td><td>Small</td><td style="text-align: right;">$45.00</td></tr>
-          </tbody>
-          <tfoot>
-            <tr class="weighin-total">
-              <td colspan="2"><strong>Total</strong></td>
-              <td style="text-align: right;"><strong>$105.00</strong></td>
-            </tr>
-          </tfoot>
-        </table>
-      </div>
-    </section>
-
-    <!-- ── SMS feed ───────────────────────────────────── -->
-    <section aria-labelledby="sms-heading" style="margin-bottom: var(--space-10);">
-      <h2 id="sms-heading" style="font-size: var(--text-xl); margin-bottom: var(--space-4);">
-        SMS updates
-      </h2>
-
-      <div class="sms-feed" role="log" aria-live="polite" aria-label="SMS message history">
-
-        <div class="sms-bubble sms-bubble--outgoing"
-             aria-label="Soapbox Caddie sent: Monday Jun 2 8:05 pm">
-          <span class="sms-sender">Soapbox Caddie</span>
-          <p class="sms-body">
-            Hi Jane! Reminder: your Soapbox Caddie pickup is tomorrow (Tue Jun 3)
-            between 8–10 am. Leave your bag by the door — we'll handle the rest. <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 9.5h16l-1.4 10H5.4L4 9.5Z"/><path d="m8.5 9.5 2.2-5M15.5 9.5l-2.2-5"/></svg>
-          </p>
-          <span class="sms-time">Mon Jun 2 · 8:05 pm</span>
-        </div>
-
-        <div class="sms-bubble sms-bubble--outgoing"
-             aria-label="Soapbox Caddie sent: Tuesday Jun 3 9:17 am">
-          <span class="sms-sender">Soapbox Caddie</span>
-          <p class="sms-body">
-            &#10003; Picked up! We've got 2 bags. You'll receive your receipt
-            and confirmed delivery date shortly.
-          </p>
-          <span class="sms-time">Tue Jun 3 · 9:17 am</span>
-        </div>
-
-        <div class="sms-bubble sms-bubble--outgoing"
-             aria-label="Soapbox Caddie sent: Tuesday Jun 3 9:22 am">
-          <span class="sms-sender">Soapbox Caddie</span>
-          <p class="sms-body">
-            &#128230; Bags collected:<br>
-            &bull; Bag 1 &mdash; Medium ($60)<br>
-            &bull; Bag 2 &mdash; Small ($45)<br><br>
-            Total: $105.00, charged to your card on file at delivery.
-            No action needed &mdash; we'll get started!
-          </p>
-          <span class="sms-time">Tue Jun 3 · 9:22 am</span>
-        </div>
-
-        <div class="sms-bubble sms-bubble--outgoing"
-             aria-label="Soapbox Caddie sent: Tuesday Jun 3 11:30 am">
-          <span class="sms-sender">Soapbox Caddie</span>
-          <p class="sms-body">
-            <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3.5" y="5.5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg> Delivery confirmed: <strong>Thursday, June 5</strong>.
-            We'll text you when we're on the way. See you then!
-          </p>
-          <span class="sms-time">Tue Jun 3 · 11:30 am</span>
-        </div>
-
-      </div>
-    </section>
-
-    <!-- CTAs -->
-    <div style="display: flex; flex-wrap: wrap; gap: var(--space-4);">
-      <a href="account.html" class="btn btn--ghost">Back to account</a>
-      <a href="schedule.html" class="btn btn--primary">Schedule next pickup</a>
-    </div>
-
   </div>
 </main>
 
@@ -219,16 +82,5 @@
   </div>
 </footer>
 
-<script>
-  // Pull order ID from URL or sessionStorage
-  (() => {
-    const params  = new URLSearchParams(window.location.search);
-    const orderId = params.get('order');
-    if (orderId) {
-      const el = document.getElementById('status-order-id');
-      if (el) el.textContent = orderId;
-    }
-  })();
-</script>
 </body>
 </html>
