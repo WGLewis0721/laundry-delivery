@@ -266,9 +266,9 @@ is final.
 | `about.html` | `/about` | Brand story and values |
 | `faq.html` | `/faq` | FAQ accordion + JSON-LD FAQPage |
 | `estimate.html` | `/estimate` | Photo-based laundry estimator (3KD Vision Engine) |
-| `schedule.html` | `/schedule` | 5-step booking wizard |
-| `confirmation.html` | `/confirmation` | Post-booking confirmation |
-| `status.html` | `/status` | Order tracking + order summary |
+| `schedule.html` | `/schedule` | On-site pickup scheduling backed by the Acuity API |
+| `confirmation.html` | `/confirmation` | Guidance on finding the Acuity confirmation |
+| `status.html` | `/status` | Pickup appointment and laundry order status guidance |
 | `account.html` | `/account` | Member dashboard |
 | `login.html` | `/login` | Sign-in entry point |
 | `privacy.html` | `/privacy` | Privacy policy (pre-launch placeholder) |
@@ -314,7 +314,7 @@ laundry-delivery/
 │   └── utilities.css        Helper classes
 ├── js/                      Shared modules — NOT used by index.html
 │   ├── store.js             sessionStorage wrapper (ES module)
-│   ├── booking.js           5-step booking wizard (ES module)
+│   ├── booking.js           ZIP, bag and on-site scheduling flow (ES module)
 │   ├── reveal.js            Scroll reveal via IntersectionObserver (IIFE)
 │   └── map.js               Lazy-init Leaflet map (IIFE)
 ├── 3KD/frontend/js/
@@ -350,7 +350,7 @@ olive surfaces.
 
 ## JavaScript architecture
 
-Progressive enhancement throughout — every page works without JS; JS adds reveals, selection logic, and the booking wizard.
+JavaScript adds reveals, selection logic and the booking wizard. Online booking requires JavaScript.
 
 **Homepage** (`index.html`, three inline IIFEs, no external JS):
 
@@ -362,7 +362,7 @@ Progressive enhancement throughout — every page works without JS; JS adds reve
 
 - `store.js`, `booking.js`, `3KD/frontend/js/estimate.js`, `estimate-data.js` are ES modules — load with `<script type="module">`.
 - `reveal.js` and `map.js` are IIFEs — load with plain `<script src>`.
-- Booking state: `sessionStorage` key `fold_booking`. Estimate state: `fold_estimate`. (Keys are pre-rebrand; renaming them will invalidate in-flight sessions.)
+- Booking draft: `sessionStorage` key `sc_booking` stores the ZIP and plan only. The estimator still uses `fold_estimate` and can suggest a plan via `fold_booking.plan`.
 
 ### ZIP checker
 
@@ -370,13 +370,15 @@ The homepage checker validates a 5-digit ZIP against a hard-coded set of Montgom
 
 The forms carry `novalidate` so the inline `aria-live` message is the single source of feedback rather than the browser's native bubble.
 
-⚠️ **That ZIP set is duplicated in four places** — `index.html`, `schedule.html`, `service-area.html` and `js/booking.js`. Change one, change all four, or better: replace all four with the TRA3 service-area API (each site is marked `// TODO: TRA3`).
+The ZIP rules are duplicated in `index.html`, `service-area.html` and `js/booking-draft.js`. Keep those rules in sync when the service area changes.
 
 ### Handoffs between pages
 
 - ZIP → booking: `schedule.html?zip=36106` (appended automatically when a served ZIP is confirmed).
-- Bag → booking: `schedule.html?bag=small|medium|large` (accepted, not yet consumed — wire up with Acuity).
+- Bag → booking: `schedule.html?bag=small|medium|large` preselects a bag after ZIP qualification.
 - Plan → booking: `schedule.html?plan=…`, or via `fold_booking.plan` set by the estimate flow.
+
+See [On-site Acuity booking](docs/acuity.md) for the Node bridge, payment controls, tests and release gates. The static site runs without a build step. On-site scheduling needs the separate server API.
 
 ### Estimate flow (`estimate.html`)
 
@@ -399,7 +401,7 @@ python3 -m http.server 8080
 npx serve .
 ```
 
-Then visit <http://localhost:8080/index.html>.
+Then visit <http://localhost:8080/index.html>. Use node server/index.mjs at http://127.0.0.1:8791/laundry-delivery/ to preview the booking API and front end together.
 
 ### Checking the homepage after a change
 
@@ -422,7 +424,6 @@ The homepage has no test suite, so verify by hand:
 - [ ] Confirm bag capacity wording (currently `TODO` in each bag card)
 - [ ] Build dedicated Protections and Waivers pages; repoint the reassurance band
 - [ ] Build the Gift Laundry purchase flow and the Business & Contracting page
-- [ ] Replace all four hard-coded ZIP sets with the TRA3 service-area API
 - [ ] Integrate Acuity for booking
 - [ ] Review and finalise `privacy.html` and `terms.html` with legal counsel
 - [ ] Add a favicon (none exists in the repo)

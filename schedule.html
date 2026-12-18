@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Schedule a Pickup — Soapbox Caddie</title>
-  <meta name="description" content="Schedule your laundry pickup with Soapbox Caddie. Choose a plan, pick a window, and leave the rest to us.">
+  <meta name="description" content="Check your ZIP code, choose your bag and schedule a Soapbox Caddie laundry pickup.">
   <meta name="robots" content="noindex">
 
   <!-- Self-hosted variable fonts - no CDN, no runtime third-party requests. -->
@@ -56,47 +56,36 @@
 <main id="booking-main" style="padding-block: var(--space-12) var(--space-20);">
   <div class="wrap">
     <div class="booking-wrap deco-frame deco-context">
+      <h1 class="sr-only">Schedule a pickup</h1>
       <svg class="deco-sprig deco-sprig--panel-corner deco-sprig--corner-wide deco-sprig--lg" viewBox="0 0 220 340" aria-hidden="true" focusable="false"><path d="M38 322C14 192 152 150 178 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><g fill="currentColor"><path d="M0 0C6.1 -7.2 23.6 -7.2 38.0 0C23.6 7.2 6.1 7.2 0 0Z" transform="translate(35.4 285.5) rotate(-41.2)"/><path d="M0 0C5.8 -6.8 22.4 -6.8 36.1 0C22.4 6.8 5.8 6.8 0 0Z" transform="translate(40.0 256.2) rotate(-121.0)"/><path d="M0 0C5.5 -6.4 21.2 -6.4 34.2 0C21.2 6.4 5.5 6.4 0 0Z" transform="translate(49.9 229.6) rotate(-18.5)"/><path d="M0 0C5.2 -6.1 20.0 -6.1 32.3 0C20.0 6.1 5.2 6.1 0 0Z" transform="translate(64.0 204.8) rotate(-102.8)"/><path d="M0 0C4.9 -5.7 18.9 -5.7 30.4 0C18.9 5.7 4.9 5.7 0 0Z" transform="translate(81.0 181.1) rotate(-6.3)"/><path d="M0 0C4.6 -5.4 17.7 -5.4 28.5 0C17.7 5.4 4.6 5.4 0 0Z" transform="translate(99.8 157.7) rotate(-96.7)"/><path d="M0 0C4.3 -5.0 16.5 -5.0 26.6 0C16.5 5.0 4.3 5.0 0 0Z" transform="translate(119.2 133.9) rotate(-5.8)"/><path d="M0 0C4.0 -4.7 15.3 -4.7 24.7 0C15.3 4.7 4.0 4.7 0 0Z" transform="translate(137.8 108.7) rotate(-101.4)"/><path d="M0 0C3.7 -4.3 14.2 -4.3 22.8 0C14.2 4.3 3.7 4.3 0 0Z" transform="translate(154.7 81.6) rotate(-15.4)"/><path d="M0 0C3.4 -4.0 13.1 -4.0 21.1 0C13.1 4.0 3.4 4.0 0 0Z" transform="translate(167.1 55.1) rotate(-114.5)"/><path d="M0 0C2.6 -3.2 9.9 -3.2 16.0 0C9.9 3.2 2.6 3.2 0 0Z" transform="translate(175.4 29.6) rotate(-75.6)"/></g></svg>
 
       <!-- Progress indicator -->
       <nav aria-label="Booking progress" class="booking-progress">
-        <div class="progress-step progress-step--active" id="prog-1">
-          <div class="progress-pip" aria-label="Step 1 — current">1</div>
+        <div class="progress-step progress-step--active" id="prog-1" aria-current="step">
+          <div class="progress-pip" aria-hidden="true">1</div>
           <span class="progress-label">ZIP</span>
         </div>
         <div class="progress-connector" id="conn-1"></div>
 
         <div class="progress-step" id="prog-2">
-          <div class="progress-pip" aria-label="Step 2">2</div>
+          <div class="progress-pip" aria-hidden="true">2</div>
           <span class="progress-label">Plan</span>
         </div>
         <div class="progress-connector" id="conn-2"></div>
 
         <div class="progress-step" id="prog-3">
-          <div class="progress-pip" aria-label="Step 3">3</div>
-          <span class="progress-label">Account</span>
-        </div>
-        <div class="progress-connector" id="conn-3"></div>
-
-        <div class="progress-step" id="prog-4">
-          <div class="progress-pip" aria-label="Step 4">4</div>
+          <div class="progress-pip" aria-hidden="true">3</div>
           <span class="progress-label">Pickup</span>
-        </div>
-        <div class="progress-connector" id="conn-4"></div>
-
-        <div class="progress-step" id="prog-5">
-          <div class="progress-pip" aria-label="Step 5">5</div>
-          <span class="progress-label">Confirm</span>
         </div>
       </nav>
 
       <!-- ── Step 1: ZIP check ─────────────────────────── -->
       <section class="booking-step is-active" id="step-1" aria-labelledby="step1-title">
-        <h1 class="booking-step-title" id="step1-title">Check your address</h1>
+        <h2 class="booking-step-title" id="step1-title" tabindex="-1">Check your address</h2>
         <p class="booking-step-desc">Enter your ZIP code to confirm we serve your area.</p>
 
         <form class="zip-form js-zip-form" id="zip-check-form" role="search"
-              aria-label="Availability check" style="max-width: 100%;">
+              aria-label="Availability check" novalidate style="max-width: 100%;">
           <div class="zip-field-wrap" style="flex: 1;">
             <label for="booking-zip" class="form-label">ZIP code</label>
             <input
@@ -122,7 +111,7 @@
       <section class="booking-step schedule-step2-decor" id="step-2" aria-labelledby="step2-title">
         <div class="step2-header">
           <div>
-            <h2 class="booking-step-title" id="step2-title">Choose your bag</h2>
+            <h2 class="booking-step-title" id="step2-title" tabindex="-1">Choose your bag</h2>
             <p class="booking-step-desc">Fill to the line. You're charged by the bag.</p>
           </div>
 </div>
@@ -144,7 +133,7 @@
               <li><span class="plan-check" aria-hidden="true">&#10003;</span>Washed, dried &amp; folded</li>
               <li><span class="plan-check" aria-hidden="true">&#10003;</span>Returned to your door</li>
             </ul>
-            <button class="btn btn--ghost btn--block js-select-plan" data-plan="small">
+            <button type="button" class="btn btn--ghost btn--block js-select-plan" aria-pressed="false" data-plan="small">
               Choose Small Bag
             </button>
           </article>
@@ -165,7 +154,7 @@
               <li><span class="plan-check" aria-hidden="true">&#10003;</span>Washed, dried &amp; folded</li>
               <li><span class="plan-check" aria-hidden="true">&#10003;</span>Returned to your door</li>
             </ul>
-            <button class="btn btn--primary btn--block js-select-plan" data-plan="medium">
+            <button type="button" class="btn btn--primary btn--block js-select-plan" aria-pressed="false" data-plan="medium">
               Choose Medium Bag
             </button>
           </article>
@@ -185,7 +174,7 @@
               <li><span class="plan-check" aria-hidden="true">&#10003;</span>Washed, dried &amp; folded</li>
               <li><span class="plan-check" aria-hidden="true">&#10003;</span>Returned to your door</li>
             </ul>
-            <button class="btn btn--ghost btn--block js-select-plan" data-plan="large">
+            <button type="button" class="btn btn--ghost btn--block js-select-plan" aria-pressed="false" data-plan="large">
               Choose Large Bag
             </button>
           </article>
@@ -204,7 +193,7 @@
             <li><span class="plan-check" aria-hidden="true">&#10003;</span>Each additional bag $25</li>
             <li><span class="plan-check" aria-hidden="true">&#10003;</span>Pause, skip or cancel anytime</li>
           </ul>
-          <button class="btn btn--ghost btn--block js-select-plan" data-plan="subscription">
+          <button type="button" class="btn btn--ghost btn--block js-select-plan" aria-pressed="false" data-plan="subscription">
             Choose the Subscription
           </button>
         </div>
@@ -217,223 +206,59 @@
       </div>
       </section>
 
-      <!-- ── Step 3: Account + payment ────────────────── -->
-      <section class="booking-step" id="step-3" aria-labelledby="step3-title">
-        <h2 class="booking-step-title" id="step3-title">Your details</h2>
-        <p class="booking-step-desc">
-          We'll text your pickup confirmation and delivery updates to your mobile number.
-        </p>
-
-        <form id="account-form" novalidate>
-          <div class="form-row">
-            <div class="form-group">
-              <label class="form-label" for="field-name">Full name <span aria-hidden="true">*</span></label>
-              <input id="field-name" class="form-input" type="text"
-                     autocomplete="name" required placeholder="Jane Smith">
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="field-mobile">
-                Mobile number <span aria-hidden="true">*</span>
-              </label>
-              <input id="field-mobile" class="form-input" type="tel"
-                     inputmode="numeric" autocomplete="tel" required placeholder="(334) 555-0100"
-                     aria-describedby="mobile-hint">
-              <span id="mobile-hint" class="form-hint">Used for SMS pickup &amp; delivery updates</span>
-            </div>
-          </div>
-
-          <div class="form-group">
-            <label class="form-label" for="field-email">Email <span aria-hidden="true">*</span></label>
-            <input id="field-email" class="form-input" type="email"
-                   autocomplete="email" required placeholder="jane@example.com">
-          </div>
-
-          <div class="form-group">
-            <label class="form-label" for="field-address">
-              Pickup address <span aria-hidden="true">*</span>
-            </label>
-            <input id="field-address" class="form-input" type="text"
-                   autocomplete="street-address" required
-                   placeholder="123 Main Street, Montgomery, AL 36104">
-          </div>
-
-          <div class="form-group">
-            <label class="form-label" for="field-instructions">
-              Special instructions <span style="font-weight: var(--weight-normal); color: var(--ink-lighter);">(optional)</span>
-            </label>
-            <input id="field-instructions" class="form-input" type="text"
-                   placeholder="e.g. Front porch, left of door. Gate code #1234.">
-          </div>
-        </form>
-
-        <!-- Security trust badge -->
-        <div class="booking-notice" role="note">
-          <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8.2 10.5V7.8a3.8 3.8 0 0 1 7.6 0v2.7"/></svg> <strong>Nothing is charged today.</strong>
-          Sending this request does not take payment. We'll text you to confirm your pickup and how you'll pay.
-        </div>
-
-      </section>
-
-      <!-- ── Step 4: Pickup window ─────────────────────── -->
-      <section class="booking-step" id="step-4" aria-labelledby="step4-title">
-        <h2 class="booking-step-title" id="step4-title">Pick a pickup window</h2>
-        <p class="booking-step-desc">
-          Choose a 2-hour window. We'll text you a confirmation the evening before.
-        </p>
-
-        <!-- Capacity-honest delivery notice -->
-        <div class="booking-notice" role="note">
-          <strong>About your delivery date:</strong>
-          We set your delivery date based on this week's capacity once your bag is
-          collected. You'll receive a text with your confirmed delivery date once we've
-          processed your order &mdash; typically within 1 business day of pickup.
-        </div>
-
-        <fieldset style="border: none;">
-          <legend class="sr-only">Choose your pickup window</legend>
-          <div class="window-grid" role="radiogroup" aria-label="Pickup windows">
-
-            <div class="window-tile">
-              <input type="radio" name="pickup-window" id="win-mon-am"
-                     value="Mon 8–10 am">
-              <label class="window-tile-label" for="win-mon-am">
-                <span class="window-day">Monday</span>
-                <span class="window-time">8:00 – 10:00 am</span>
-                <span class="window-avail window-avail--ok">Available</span>
-              </label>
-            </div>
-
-            <div class="window-tile">
-              <input type="radio" name="pickup-window" id="win-mon-pm"
-                     value="Mon 2–4 pm">
-              <label class="window-tile-label" for="win-mon-pm">
-                <span class="window-day">Monday</span>
-                <span class="window-time">2:00 – 4:00 pm</span>
-                <span class="window-avail window-avail--ok">Available</span>
-              </label>
-            </div>
-
-            <div class="window-tile">
-              <input type="radio" name="pickup-window" id="win-tue-am"
-                     value="Tue 8–10 am">
-              <label class="window-tile-label" for="win-tue-am">
-                <span class="window-day">Tuesday</span>
-                <span class="window-time">8:00 – 10:00 am</span>
-                <span class="window-avail window-avail--low">2 spots left</span>
-              </label>
-            </div>
-
-            <div class="window-tile">
-              <input type="radio" name="pickup-window" id="win-tue-pm"
-                     value="Tue 2–4 pm">
-              <label class="window-tile-label" for="win-tue-pm">
-                <span class="window-day">Tuesday</span>
-                <span class="window-time">2:00 – 4:00 pm</span>
-                <span class="window-avail window-avail--ok">Available</span>
-              </label>
-            </div>
-
-            <div class="window-tile">
-              <input type="radio" name="pickup-window" id="win-wed-am"
-                     value="Wed 8–10 am">
-              <label class="window-tile-label" for="win-wed-am">
-                <span class="window-day">Wednesday</span>
-                <span class="window-time">8:00 – 10:00 am</span>
-                <span class="window-avail window-avail--ok">Available</span>
-              </label>
-            </div>
-
-            <div class="window-tile">
-              <input type="radio" name="pickup-window" id="win-wed-pm"
-                     value="Wed 2–4 pm" disabled>
-              <label class="window-tile-label" for="win-wed-pm">
-                <span class="window-day">Wednesday</span>
-                <span class="window-time">2:00 – 4:00 pm</span>
-                <span class="window-avail" style="color: var(--ink-lighter);">Full</span>
-              </label>
-            </div>
-
-            <div class="window-tile">
-              <input type="radio" name="pickup-window" id="win-thu-am"
-                     value="Thu 8–10 am">
-              <label class="window-tile-label" for="win-thu-am">
-                <span class="window-day">Thursday</span>
-                <span class="window-time">8:00 – 10:00 am</span>
-                <span class="window-avail window-avail--ok">Available</span>
-              </label>
-            </div>
-
-            <div class="window-tile">
-              <input type="radio" name="pickup-window" id="win-fri-am"
-                     value="Fri 8–10 am">
-              <label class="window-tile-label" for="win-fri-am">
-                <span class="window-day">Friday</span>
-                <span class="window-time">8:00 – 10:00 am</span>
-                <span class="window-avail window-avail--low">1 spot left</span>
-              </label>
-            </div>
-
-          </div>
-        </fieldset>
-      </section>
-
-      <!-- ── Step 5: Confirm ───────────────────────────── -->
-      <section class="booking-step" id="step-5" aria-labelledby="step5-title">
-        <h2 class="booking-step-title" id="step5-title">Confirm your order</h2>
-        <p class="booking-step-desc">Review your details. We'll text you to confirm your pickup.</p>
-
-        <div class="booking-summary">
-          <h3>Order summary</h3>
-          <div class="summary-row">
-            <span class="summary-label">Plan</span>
-            <span class="summary-value" id="summary-plan">—</span>
-          </div>
-          <div class="summary-row">
-            <span class="summary-label">Price</span>
-            <span class="summary-value" id="summary-price">—</span>
-          </div>
-          <div class="summary-row">
-            <span class="summary-label">Name</span>
-            <span class="summary-value" id="summary-name">—</span>
-          </div>
-          <div class="summary-row">
-            <span class="summary-label">Pickup address</span>
-            <span class="summary-value" id="summary-address">—</span>
-          </div>
-          <div class="summary-row">
-            <span class="summary-label">First pickup window</span>
-            <span class="summary-value" id="summary-window">—</span>
-          </div>
-          <div class="summary-row summary-total">
-            <span class="summary-label">Payment</span>
-            <span class="summary-value" id="summary-price-total">—</span>
-          </div>
-        </div>
-
-        <div class="booking-notice" role="note">
-          <strong>Delivery date confirmed after pickup.</strong>
-          We'll text your delivery date once your bag is collected &mdash;
-          typically within 1 business day. Nothing is charged when you send this request.
-        </div>
-
-        <p style="font-size: var(--text-xs); color: var(--ink-lighter); margin-top: var(--space-4);">
-          By confirming, you agree to our
-          <a href="terms.html">Terms of Service</a> and
-          <a href="privacy.html">Privacy Policy</a>.
-          Cancel anytime from your account dashboard.
-        </p>
-      </section>
-
-      <!-- ── Navigation buttons ────────────────────────── -->
-      <div class="booking-actions">
-        <button id="btn-back" class="btn btn--ghost" style="visibility: hidden;">
-          ← Back
-        </button>
-        <button id="btn-next" class="btn btn--primary btn--lg">
-          Continue
-        </button>
+      <div class="booking-actions" id="booking-back">
+        <button type="button" id="btn-back" class="btn btn--ghost" hidden>← Back</button>
       </div>
 
+      <section class="booking-step" id="step-3" aria-labelledby="step3-title">
+        <h2 class="booking-step-title" id="step3-title" tabindex="-1">Schedule your pickup</h2>
+        <p id="pickup-message" class="booking-step-desc" role="status"></p>
+        <div id="pickup-availability" class="pickup-grid" hidden>
+          <label class="form-group">Month
+            <input class="form-input" id="pickup-month" type="month" aria-label="Pickup month">
+          </label>
+          <label class="form-group">Pickup date
+            <select class="form-input" id="pickup-date" disabled></select>
+          </label>
+          <label class="form-group">Pickup time (Central)
+            <select class="form-input" id="pickup-time" disabled></select>
+          </label>
+        </div>
+
+        <form id="pickup-form" hidden>
+          <div class="pickup-grid">
+            <label class="form-group">First name<input class="form-input" name="firstName" autocomplete="given-name" maxlength="80" required></label>
+            <label class="form-group">Last name<input class="form-input" name="lastName" autocomplete="family-name" maxlength="80" required></label>
+            <label class="form-group">Email<input class="form-input" name="email" autocomplete="email" type="email" maxlength="254" required></label>
+            <label class="form-group">Phone<input class="form-input" name="phone" autocomplete="tel" type="tel" maxlength="28" required></label>
+          </div>
+          <label class="form-group">Pickup address<input class="form-input" name="pickup" autocomplete="street-address" maxlength="220" required></label>
+          <label class="form-group">Drop-off address<input class="form-input" name="dropoff" maxlength="240" required></label>
+          <label class="form-group">First bag drop-off address<input class="form-input" name="firstBag" maxlength="240" placeholder="Enter ‘Already have a bag’ if applicable" required></label>
+          <label class="form-group">Caddie bag number (optional)<input class="form-input" name="bagNumber" maxlength="60"></label>
+          <label class="form-group">Pickup or laundry instructions (optional)<input class="form-input" name="instructions" maxlength="700"></label>
+          <div id="pickup-payment" hidden></div>
+          <p id="pickup-review" class="booking-notice"></p>
+          <button class="btn btn--primary" id="pickup-submit" type="submit">Confirm pickup</button>
+        </form>
+
+        <button class="btn btn--ghost" id="pickup-check-status" type="button" hidden>Check booking status</button>
+
+        <article id="pickup-confirmation" class="pickup-card" hidden aria-labelledby="pickup-confirmation-title">
+          <div class="pickup-card-art">
+            <h3 id="pickup-confirmation-title" tabindex="-1">Pickup <em>confirmed.</em></h3>
+            <img id="pickup-confirmation-image" alt="">
+          </div>
+          <div class="pickup-card-details">
+            <p id="pickup-confirmation-service"></p>
+            <p id="pickup-confirmation-time"></p>
+            <p id="pickup-confirmation-payment"></p>
+            <p>Fill your Caddie bag to the line before pickup.</p>
+          </div>
+        </article>
+      </section>
+
+      <noscript>Enable JavaScript to check your ZIP and schedule a pickup.</noscript>
     </div><!-- /booking-wrap -->
   </div><!-- /wrap -->
 </main>
@@ -455,31 +280,5 @@
 </footer>
 
 <script type="module" src="js/booking.js"></script>
-<script>
-  // ZIP handling on this page also
-  (() => {
-    const SERVED = new Set([
-      '36101','36102','36103','36104','36105','36106','36107','36108',
-      '36109','36110','36111','36112','36113','36114','36115','36116',
-      '36117','36118','36119','36120',
-    ]);
-
-    // Pre-fill from URL
-    const params = new URLSearchParams(window.location.search);
-    const urlZip = params.get('zip');
-    if (urlZip) {
-      const input = document.getElementById('booking-zip');
-      if (input) input.value = urlZip;
-    }
-
-    // Pre-select from URL. The homepage and pricing page link with ?bag=,
-    // the subscription CTAs with ?plan=.
-    const urlPlan = params.get('bag') || params.get('plan');
-    if (urlPlan) {
-      const btn = document.querySelector(`.js-select-plan[data-plan="${urlPlan}"]`);
-      if (btn) btn.closest('.plan-card')?.classList.add('plan-card--selected');
-    }
-  })();
-</script>
 </body>
 </html>
