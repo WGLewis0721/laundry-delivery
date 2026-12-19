@@ -1,0 +1,203 @@
+body[data-page="subscription"] {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.subscription-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(var(--space-6), 5vw, var(--space-16));
+  align-items: center;
+  padding-block: clamp(var(--space-8), 6vw, var(--space-20));
+}
+
+.subscription-type {
+  color: var(--ink-light);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  margin-bottom: var(--space-2);
+}
+
+.subscription-hero h1 {
+  color: var(--brand-olive);
+  font-size: clamp(2.65rem, 6.5vw, 5.25rem);
+  line-height: 0.98;
+  max-width: 15ch;
+  text-wrap: balance;
+}
+
+.subscription-lead {
+  max-width: 40ch;
+  margin-block: var(--space-4) var(--space-5);
+  font-size: var(--text-lg);
+}
+
+.subscription-photo {
+  aspect-ratio: 5 / 4;
+}
+
+.subscription-photo img {
+  object-position: 67% center;
+}
+
+.subscription-price {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--space-2);
+  color: var(--ink);
+}
+
+.subscription-price strong {
+  font: var(--weight-semibold) var(--text-5xl)/1 var(--font-display);
+}
+
+.subscription-price span {
+  margin-inline-start: var(--space-2);
+  border-inline-start: 1px solid var(--border-dark);
+  padding-inline-start: var(--space-3);
+  font-size: var(--text-sm);
+}
+
+.subscription-fees {
+  margin-top: var(--space-2);
+  font-size: var(--text-sm);
+}
+
+.subscription-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-5);
+}
+
+.subscription-section {
+  padding-block: clamp(var(--space-8), 5vw, var(--space-16));
+}
+
+.subscription-section h2 {
+  color: var(--brand-olive);
+  margin-bottom: var(--space-4);
+}
+
+.subscription-steps {
+  list-style-type: decimal-leading-zero;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-6);
+  border-top: 1px solid var(--border);
+  padding: var(--space-5) 0 0;
+}
+
+.subscription-steps li {
+  margin-inline-start: var(--space-8);
+}
+
+.subscription-steps li::marker {
+  color: var(--brand-olive);
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-semibold);
+}
+
+.subscription-steps h3,
+.subscription-comparison h3 {
+  margin-bottom: var(--space-2);
+}
+
+.subscription-band {
+  background: var(--band-bg);
+}
+
+.subscription-comparison,
+.subscription-faq,
+.subscription-signup {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-6);
+}
+
+.subscription-comparison article {
+  border-top: 1px solid var(--on-dark-line);
+  padding-top: var(--space-3);
+}
+
+.subscription-comparison .btn {
+  margin-top: var(--space-4);
+}
+
+.subscription-questions details {
+  border-top: 1px solid var(--border);
+}
+
+.subscription-questions details:last-child {
+  border-bottom: 1px solid var(--border);
+}
+
+.subscription-questions summary {
+  min-height: 44px;
+  padding: var(--space-3) var(--space-1);
+  cursor: pointer;
+  font-weight: var(--weight-semibold);
+}
+
+.subscription-questions p {
+  padding: 0 var(--space-1) var(--space-4);
+}
+
+#check-zip {
+  scroll-margin-top: var(--nav-height);
+}
+
+.subscription-signup {
+  align-items: center;
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-2xl);
+  padding: clamp(var(--space-4), 4vw, var(--space-8));
+}
+
+.subscription-zip label {
+  display: block;
+  margin-bottom: var(--space-2);
+  font-weight: var(--weight-semibold);
+}
+
+.subscription-zip-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.subscription-zip-fields .form-input,
+.subscription-zip-fields .btn,
+#subscription-inquiry {
+  min-height: 44px;
+}
+
+#subscription-zip-status {
+  margin-bottom: var(--space-3);
+}
+
+#subscription-zip-status[data-state="invalid"],
+#subscription-zip-status[data-state="unserved"] {
+  color: var(--error);
+}
+
+#subscription-zip-status[data-state="served"] {
+  color: var(--success);
+}
+
+@media (max-width: 680px) {
+  .subscription-hero,
+  .subscription-steps,
+  .subscription-comparison,
+  .subscription-faq,
+  .subscription-signup {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .subscription-photo {
+    aspect-ratio: 16 / 9;
+  }
+}

@@ -109,7 +109,7 @@ for (const width of [360, 1440]) {
   });
 }
 
-test('read-only checkout and subscription fail closed, and forged URL never shows a confirmation', async t => {
+test('read-only checkout fails closed and subscription links to the weekly plan', async t => {
   const { page, site, creates } = await fixture(t, { enabled: false });
   await page.goto(site + 'schedule.html?zip=36106&confirmed=true&order=12345');
   await page.getByRole('button', { name: 'Choose Medium Bag' }).click();
@@ -117,9 +117,40 @@ test('read-only checkout and subscription fail closed, and forged URL never show
   await page.getByText('Online checkout is not available yet.').waitFor();
   assert.equal(await page.getByRole('textbox', { name: 'Email' }).count(), 0);
   await page.getByRole('button', { name: /Back/ }).click();
-  await page.getByRole('button', { name: 'Choose the Subscription' }).click();
-  await page.getByText('Online scheduling is currently unavailable for this option.').waitFor();
+  await page.getByRole('link', { name: 'View Weekly Plan' }).click();
+  await page.getByRole('heading', { name: 'Take laundry off your weekly list.' }).waitFor();
+  await page.getByText('Online subscription checkout is coming soon.').waitFor();
   assert.equal(await page.getByRole('article', { name: 'Pickup confirmed.' }).count(), 0);
+  assert.equal(creates(), 0);
+});
+
+test('weekly plan shares ZIP eligibility and links to an inquiry without starting checkout', async t => {
+  const { page, site, creates } = await fixture(t, { width: 360 });
+  await page.goto(site + 'index.html');
+  await page.locator('#subscriptions').getByRole('link', { name: 'View Weekly Plan' }).click();
+  await page.getByRole('link', { name: 'Check availability', exact: true }).click();
+  const zip = page.getByRole('textbox', { name: 'Pickup ZIP code' });
+  const check = page.getByRole('button', { name: 'Check ZIP' });
+  const inquiry = page.getByRole('link', { name: 'Ask about the weekly plan' });
+  const result = page.getByRole('status');
+
+  await zip.fill('12');
+  await check.click();
+  assert.equal(await result.textContent(), 'Enter a valid 5-digit ZIP code.');
+  await zip.fill('36121');
+  await check.click();
+  assert.equal(await result.textContent(), 'We don’t serve that ZIP code yet.');
+  assert.doesNotMatch(await inquiry.getAttribute('href'), /body=/);
+  await zip.fill('36106');
+  await check.click();
+  assert.match(await result.textContent(), /Your ZIP is in our service area/);
+  assert.match(decodeURIComponent(await inquiry.getAttribute('href')), /mailto:soapboxcaddie@gmail\.com.*ZIP 36106/);
+  await page.reload();
+  assert.equal(await zip.inputValue(), '36106');
+  await page.getByText('Can I pause, skip, or cancel?', { exact: true }).click();
+  assert.equal(await page.getByRole('link', { name: 'Email us', exact: true }).isVisible(), true);
+  await page.getByRole('link', { name: 'Book a one-time pickup' }).click();
+  await page.getByRole('heading', { name: 'Choose your bag' }).waitFor();
   assert.equal(creates(), 0);
 });
 

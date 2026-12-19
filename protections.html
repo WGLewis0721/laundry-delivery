@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Protections — Soapbox Caddie</title>
+  <meta name="description" content="Learn how Soapbox Caddie handles your laundry and how to report a missing or damaged item.">
+
+  <!-- Self-hosted variable fonts - no CDN, no runtime third-party requests. -->
+  <link rel="preload" as="font" type="font/woff2" crossorigin
+        href="assets/fonts/cormorant-garamond/CormorantGaramond-Variable.woff2">
+  <link rel="preload" as="font" type="font/woff2" crossorigin
+        href="assets/fonts/inter/InterVariable.woff2">
+
+  <link rel="stylesheet" href="css/fonts.css">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/layout.css">
+  <link rel="stylesheet" href="css/chrome.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/utilities.css">
+  <link rel="stylesheet" href="css/interior-decor.css">
+  <link rel="stylesheet" href="css/support.css">
+</head>
+<body data-page="protections" class="no-js">
+<script>document.body.classList.remove('no-js');</script>
+
+<a class="skip-link" href="#main-content">Skip to main content</a>
+
+<nav class="site-nav" role="navigation" aria-label="Main navigation">
+  <div class="wrap nav-inner">
+    <a href="index.html" class="nav-logo" aria-label="Soapbox Caddie - go to homepage">
+      <img class="logo-img" src="assets/img/soapbox-caddie-logo-header.png"
+           alt="Soapbox Caddie" width="3100" height="2050">
+    </a>
+    <button class="nav-toggle" aria-expanded="false" aria-controls="nav-menu" aria-label="Open navigation menu">
+      <span class="hamburger" aria-hidden="true"><span></span><span></span><span></span></span>
+    </button>
+    <ul class="nav-links" id="nav-menu" role="list">
+      <li><a href="how-it-works.html">How It Works</a></li>
+      <li class="nav-has-sub">
+        <a href="plans.html">Pricing</a>
+        <ul class="nav-sub" role="list">
+          <li><a href="subscription.html">Subscriptions</a></li>
+        </ul>
+      </li>
+      <li><a href="gift-laundry.html">Gift Laundry</a></li>
+      <li><a href="about.html">About Us</a></li>
+      <li><a href="business.html">Business &amp; Contracting</a></li>
+      <li><a href="service-area.html" class="btn btn--primary btn--sm nav-cta">Check Your ZIP</a></li>
+    </ul>
+  </div>
+</nav>
+
+<main id="main-content">
+  <nav class="wrap support-back" aria-label="Back link"><a class="btn btn--ghost" href="index.html#protections">&larr; Back to home</a></nav>
+  <article class="wrap support-reading">
+    <h1>Protections</h1>
+    <p class="support-lead">Your items are handled with care, tracked at every step, and covered by our service commitments.</p>
+    <section class="support-panel">
+      <h2>Care instructions</h2>
+      <p>Flag anything that needs gentle handling or hang drying when you schedule. Set aside dry-clean-only items for a specialist.</p>
+    </section>
+    <section class="support-panel">
+      <h2>Pickup and delivery updates</h2>
+      <p>We text you when your laundry is picked up and when your return delivery date is set.</p>
+    </section>
+    <section class="support-panel">
+      <h2>Report a problem</h2>
+      <p>Email us with your pickup date, a description of the missing or damaged item, and any photos that help explain what happened.</p>
+      <div class="support-actions">
+        <a class="btn btn--primary" href="mailto:soapboxcaddie@gmail.com?subject=Laundry%20service%20concern">Report an issue</a>
+        <a class="btn btn--ghost" href="terms.html#liability">Review service limits</a>
+      </div>
+    </section>
+    <a class="btn btn--ghost" href="waivers.html">View Waivers</a>
+  </article>
+</main>
+
+<footer class="site-footer" role="contentinfo">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <img class="footer-logo" src="assets/img/soapbox-caddie-logo-footer.png"
+             alt="Soapbox Caddie" width="4392" height="987" loading="lazy" decoding="async">
+        <p>Laundry care, delivered across the River Region.</p>
+      </div>
+      <div class="footer-col"><h4>Services</h4><a href="how-it-works.html">How It Works</a><a href="plans.html">Pricing</a><a href="subscription.html">Subscriptions</a><a href="gift-laundry.html">Gift Laundry</a><a href="services.html">Pickup &amp; Delivery</a></div>
+      <div class="footer-col"><h4>Company</h4><a href="about.html">About Us</a><a href="business.html">Business &amp; Contracting</a><a href="faq.html">FAQs</a><a href="protections.html">Protections</a><a href="waivers.html">Waivers</a></div>
+      <div class="footer-col"><h4>Contact</h4><a href="business.html#contact">Contact Us</a><a href="service-area.html">Check Your ZIP</a></div>
+    </div>
+    <div class="footer-bottom"><p>&copy; 2026 Soapbox Caddie. River Region. All rights reserved.</p><div class="footer-bottom-links"><a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms of Service</a></div></div>
+  </div>
+</footer>
+
+<script>
+  (() => { const t = document.querySelector('.nav-toggle'), m = document.getElementById('nav-menu'); if (!t || !m) return; t.addEventListener('click', () => { const e = t.getAttribute('aria-expanded') === 'true'; t.setAttribute('aria-expanded', String(!e)); m.classList.toggle('is-open', !e); }); })();
+</script>
+</body>
+</html>
